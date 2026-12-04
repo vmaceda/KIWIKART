@@ -14,7 +14,15 @@ export class ChaseCamera {
   private pos = new THREE.Vector3();
   private look = new THREE.Vector3();
   private yaw = 0;
-  private fovBase = 64;
+  private fovWide = 64;
+  /** Vertical FOV: 64 degrees on landscape screens, widened on tall (portrait) screens so the road still fits. */
+  private get fovBase(): number {
+    const a = this.cam.aspect;
+    if (a >= 1.2) return this.fovWide;
+    const minH = (74 * Math.PI) / 180; // keep at least ~74 degrees horizontally
+    const v = (2 * Math.atan(Math.tan(minH / 2) / a) * 180) / Math.PI;
+    return Math.min(100, Math.max(this.fovWide, v));
+  }
   private initialised = false;
   introT = 0;
   introDuration = 5.5;

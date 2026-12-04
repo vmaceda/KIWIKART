@@ -110,6 +110,8 @@ export class RaceSim {
   time = -COUNTDOWN;
   events: RaceEvent[] = [];
   modules: SimModule[] = [];
+  /** Moving or static obstacles the AI should steer round (sheep, tractor), refreshed by hazard modules. */
+  obstacles: { s: number; lateral: number; speed: number }[] = [];
   readonly laps: number;
   readonly profileByKart: Float32Array[] = [];
   private lastCount = COUNTDOWN + 1;
@@ -282,7 +284,18 @@ export class RaceSim {
             lateral: o.st.proj.lateral,
             speed: o.st.speed,
             dist: o.dist,
-          })),
+          }))
+          .concat(
+            this.obstacles.map((o) => ({
+              x: 0,
+              z: 0,
+              s: o.s,
+              lateral: o.lateral,
+              speed: o.speed,
+              dist: k.dist + this.track.delta(st.proj.s, o.s) * this.track.sp,
+              obstacle: true,
+            })),
+          ),
         myDist: k.dist,
         playerDist: this.player.dist,
         pace: k.isPlayer ? ('off' as PaceMode) : this.opts.pace,

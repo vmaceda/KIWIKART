@@ -12,7 +12,15 @@ import type { TrackSpace } from '../physics/trackSpace';
 
 export interface AiView {
   /** Other karts: position, progress (metres) and speed. */
-  others: { x: number; z: number; s: number; lateral: number; speed: number; dist: number }[];
+  others: {
+    x: number;
+    z: number;
+    s: number;
+    lateral: number;
+    speed: number;
+    dist: number;
+    obstacle?: boolean;
+  }[];
   /** Race distance of this kart and of the player (for pace modulation). */
   myDist: number;
   playerDist: number;
@@ -67,8 +75,11 @@ export class AiDriver {
     let followSlow = 1;
     for (const o of view.others) {
       const ahead = o.dist - view.myDist;
-      if (ahead > 0 && ahead < 18 && Math.abs(o.lateral - k.proj.lateral) < 2.6) {
-        if (o.speed < v - 0.5 && this.p.overtake > 0.3) {
+      const window = o.obstacle ? 45 : 18;
+      if (ahead > 0 && ahead < window && Math.abs(o.lateral - k.proj.lateral) < (o.obstacle ? 3.4 : 2.6)) {
+        if (o.obstacle) {
+          lat = o.lateral + (o.lateral > 0 ? -1 : 1) * (AI.passOffset + 0.8);
+        } else if (o.speed < v - 0.5 && this.p.overtake > 0.3) {
           const room = o.lateral > 0 ? -1 : 1;
           lat = o.lateral + room * AI.passOffset;
         } else if (ahead < AI.followGap) followSlow = 0.97;

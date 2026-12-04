@@ -32,11 +32,14 @@ Learner 22 m/s, Restricted 26 m/s, Full 30 m/s top speed (see `config/classes.ts
 | 0 Foundations | done | Vite + TS strict, ESLint (bans Math.random), Prettier, Vitest, Playwright, RNG streams, fixed step, debug overlay (F3), build label |
 | 1 Track generator | done | See tracks.md for sweep numbers |
 | 2 Drivable slice | done | Road, terrain, fences, controller, jumps, chopper rescue, chase camera, laps, wrong way, HUD, keyboard, gamepad, touch |
-| 3 Rivals | mostly | 8 starters modelled, AI with personalities, results. Victory/defeat animations are simple |
-| 4 Items v1 | see items.md | |
-| 5 Polish | see below | |
+| 3 Rivals | done | 8 starters modelled, AI with personalities, results. Victory/defeat animations are simple |
+| 4 Items v1 | done | Chilly bins, kiwifruit, Flat White, Pav Splat, Gumboot, Homing Kererū, No. 8 Wire; see items.md |
+| 5 Polish | done, awaiting feel feedback | Sheep crossings (baa + huntaway bark, warning sign), cattle stops, one-lane bridge, tractor, synthesised engine and Farm song, STOP/GO lollipop, rocket start, drift sparks, menus, settings, PWA (manifest, icons, offline service worker) |
 
 ## Deliberately skipped or deferred
+
+- Unlockable drivers (Fleecy, Wiri, Mo, Gumboot Nan) are listed but not modelled yet.
+- Keyboard players cannot lob a Pav Splat forward (up is also accelerate); gamepad stick-up and touch joystick can.
 
 - Biomes other than Farm Country (Phase 6).
 - Items beyond the Phase 4 five (Phase 7).

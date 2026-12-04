@@ -13,7 +13,9 @@ npm test               # Vitest: unit, property (PROP_SEEDS=120), sim (SIM_SEEDS
 npm run typecheck      # tsc strict
 npm run lint           # eslint (bans Math.random)
 npm run build          # typecheck + production build to dist/ (relative base, PWA)
-npm run test:e2e       # Playwright smoke at desktop + phone viewports (needs a build or dev server, see script)
+npm run test:e2e       # after npm run build: Playwright smoke at desktop + phone viewports (starts vite preview itself)
+node tools/make-icons.mjs              # redraw the PWA icons in public/icons
+node dev/items-shots.mjs [url]         # screenshots of bins, kiwifruit and each item (needs npm run dev)
 npm run tracks:sweep -- --count 2000    # generator sweep: pass rate, fallback, p50/p95 timing
 npm run tracks:gallery -- --count 48    # writes dev/gallery/farm.html (outlines)
 npm run sim -- --count 50               # headless 8-kart 3-lap races
@@ -44,11 +46,12 @@ Bump `BUILD` in `src/core/build.ts` with every change (shown on the title screen
 | Biomes | `biomes/registry.ts` (12 ids, only `farm` available), `biomes/farm/def.ts`, `scenery.ts` |
 | Track | `track/spline.ts`, `geometry.ts`, `validate.ts`, `features.ts`, `score.ts`, `placement.ts`, `racingLine.ts`, `names.ts`, `seedCode.ts`, `minimap.ts`, `mesh.ts`, `generator/` (families, templates) |
 | Driving | `physics/trackSpace.ts`, `kartController.ts` |
-| Race | `race/raceSim.ts`, `headless.ts`, `trackFeatures.ts`; `ai/driver.ts`, `speedProfile.ts`; `items/*` |
-| Look | `render/scene.ts`, `toonMaterials.ts`, `meshKit.ts`, `kartView.ts`, `camera.ts`, `effects.ts`, `idleScene.ts`; `characters/builders/*`; `karts/bodies.ts` |
+| Race | `race/raceSim.ts`, `headless.ts`, `trackFeatures.ts` (pads, cattle stops), `hazards.ts` (sheep, tractor); `ai/driver.ts`, `speedProfile.ts`; `items/itemSystem.ts`, `aiTactics.ts`, `types.ts` |
+| Look | `render/itemViews.ts`, `hazardViews.ts`, `scene.ts`, `toonMaterials.ts`, `meshKit.ts`, `kartView.ts`, `camera.ts`, `effects.ts`, `idleScene.ts`; `characters/builders/*`; `karts/bodies.ts` |
 | Sound | `audio/synth.ts`, `engine.ts`, `sfx.ts`, `raceAudio.ts`, `music/*` |
-| UI | `ui/hud/hud.ts`, `ui/menus/*`, `ui/strings.ts`, `ui/glossary.ts`, `ui/portraits.ts` |
+| UI | `ui/hud/hud.ts`, `ui/hud/itemIcons.ts`, `ui/menus/*`, `ui/strings.ts`, `ui/glossary.ts`, `ui/portraits.ts` |
 | Input | `input/keyboard.ts`, `gamepad.ts`, `touch.ts`, `index.ts` |
+| PWA | `public/manifest.webmanifest`, `public/icons/*`, `src/sw-template.js` (vite plugin in vite.config.ts writes dist/sw.js with a precache list; cache name follows BUILD) |
 | Tools | `tools/seed-sweep.ts`, `track-gallery.ts`, `sim-races.ts`; `dev/play.mjs` (scripted playthrough, screenshots to dev/shots) |
 
 ## Conventions
@@ -62,6 +65,14 @@ Bump `BUILD` in `src/core/build.ts` with every change (shown on the title screen
 
 ## Gotchas found so far
 
+- `InputHub` reports the item button as held, not as a press edge: the items module turns press and
+  release into hold-behind and throw. A one-frame edge would throw instantly.
+- Hazards and obstacles reach the AI through `sim.obstacles` (refreshed each step); the AI always steers
+  round entries flagged `obstacle`, regardless of personality, or it rear-ends the tractor.
+- `RaceSession.debugPlace(s, lateral)` (via `window.__kk.session`) teleports the player for screenshots.
+- `vite preview` started from a script must be killed by process group, or the next run finds the port busy.
+- Portrait screens need a wider vertical FOV (`ChaseCamera.fovBase`), or the road falls out of view.
+
 - A ShaderMaterial with `fog: true` must merge `UniformsLib.fog` into its uniforms or three throws
   "reading 'value'" at render.
 - Three PlaneGeometry with huge sizes gives NaN normals; terrain distance is clamped to 400 m.
@@ -73,4 +84,5 @@ Bump `BUILD` in `src/core/build.ts` with every change (shown on the title screen
 
 ## Status
 
-See docs/design.md "Phase status". Open items and deliberate skips are listed there too.
+Phases 0 to 5 are done (build 1.4). Waiting on the owner's feel feedback before Phase 6 (biomes).
+See docs/design.md "Phase status" for open items and deliberate skips.

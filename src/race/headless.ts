@@ -7,6 +7,7 @@ import { generateTrack } from '../track/generator';
 import { RaceSim, type SimModule } from './raceSim';
 import { ItemsModule } from '../items/itemSystem';
 import { TrackFeaturesModule } from './trackFeatures';
+import { HazardsModule } from './hazards';
 
 export interface HeadlessResult {
   seedCode: string;
@@ -47,7 +48,7 @@ export function runHeadless(
     autopilot: true,
     seed: seedCode,
   });
-  sim.modules.push(new TrackFeaturesModule());
+  sim.modules.push(new TrackFeaturesModule(), new HazardsModule(sim));
   const items = opts.items === false ? null : new ItemsModule(sim);
   if (items) sim.modules.push(items);
   if (opts.modules) sim.modules.push(...opts.modules(sim));

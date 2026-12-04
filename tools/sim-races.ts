@@ -26,7 +26,7 @@ for (let i = 0; i < count; i++) {
   stuck += r.stuck;
   worstSpread = Math.max(worstSpread, r.spread);
   console.log(
-    `${code} finished ${r.finished}/8 spread ${r.spread.toFixed(1)}s best lap ${r.bestLap.toFixed(1)}s rescues ${r.aiRescues} stuck ${r.stuck}${r.nan ? ' NaN!' : ''} hits ${r.hits} items ${JSON.stringify(r.itemsUsed)} (${ms.toFixed(0)} ms)`,
+    `${code} finished ${r.finished}/8 spread ${r.spread.toFixed(1)}s best lap ${r.bestLap.toFixed(1)}s rescues ${r.aiRescues} stuck ${r.stuck}${r.nan ? ' NaN!' : ''} hits ${r.hits} sheep ${r.events['custom:sheepBump'] ?? 0} tractor ${r.events['custom:tractorBump'] ?? 0} items ${JSON.stringify(r.itemsUsed)} (${ms.toFixed(0)} ms)`,
   );
 }
 console.log(

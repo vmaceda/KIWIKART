@@ -10,6 +10,8 @@ import { ENABLED_ITEMS } from '../config/items';
 import type { KartInput } from '../physics/kartController';
 import type { Kart, RaceEvent, RaceSim } from '../race/raceSim';
 import { TrackFeaturesModule } from '../race/trackFeatures';
+import { HazardsModule } from '../race/hazards';
+import { HazardViews } from '../render/hazardViews';
 import type { Effects } from '../render/effects';
 import { ItemViews } from '../render/itemViews';
 import { drawItemBox } from '../ui/hud/itemIcons';
@@ -37,11 +39,14 @@ export function attachRaceExtras(
   ctx: SessionContext,
   vis: { effects: Effects; kartPos: (i: number) => THREE.Vector3 },
 ): RaceExtras {
-  sim.modules.push(new TrackFeaturesModule());
+  const hazards = new HazardsModule(sim);
+  sim.modules.push(new TrackFeaturesModule(), hazards);
   const items = new ItemsModule(sim);
   sim.modules.push(items);
   const views = new ItemViews(sim, items);
   root.add(views.group);
+  const hzViews = new HazardViews(sim, hazards);
+  root.add(hzViews.group);
   const pi = sim.player.index;
   const player = sim.player;
   const box = ctx.hud.itemBox;
@@ -151,10 +156,33 @@ export function attachRaceExtras(
           break;
         case 'bootBounce':
           break;
+        case 'sheepCross': {
+          // Only worth hearing if the player is coming up to it.
+          const ahead = sim.track.delta(player.st.proj.s, e.data ?? 0) * sim.track.sp;
+          if (ahead > -10 && ahead < 160) {
+            ctx.audio.play('baa');
+            ctx.audio.play('bark');
+            ctx.hud.captionText('Sheep crossing: baa, and a huntaway barking', 1.8);
+          }
+          break;
+        }
+        case 'sheepBump':
+          if (mine) {
+            ctx.audio.play('baa');
+            ctx.hud.say('Mind the sheep!', 1);
+          }
+          break;
+        case 'tractorBump':
+          if (mine) {
+            ctx.audio.thud(4);
+            ctx.hud.captionText('Tractor bump', 1);
+          }
+          break;
       }
     },
     render(_alpha, dt) {
       views.render(dt, vis.kartPos);
+      hzViews.render(dt);
       drawBox(dt);
       const warn = items.incoming(player);
       if (warn && !warnWas) {
@@ -167,6 +195,7 @@ export function attachRaceExtras(
     incomingWarning: () => items.incoming(player),
     dispose() {
       views.dispose();
+      hzViews.dispose();
     },
   };
 }

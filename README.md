@@ -25,4 +25,14 @@ See CLAUDE.md for commands, architecture and the file map.
 
 ## Test results
 
-Filled in at each phase; see the latest commit message too.
+Build 1.4 (end of Phase 5):
+
+- `npm test`: 50 tests pass (unit, items, hazards, 120-seed generator property tests, 8 headless races).
+- Generator sweep, 2,000 Farm Country seeds: 99.7% valid without fallback, 100% with; p50 81 ms, p95 175 ms.
+- Headless 8-kart, 3-lap races, 50 seeds at Restricted (before items): every kart finished, 0 rescues,
+  0 stuck, worst finish spread 9.9 s. With items and hazards, 12 seeds: all finished, 0 rescues, worst spread 12.4 s.
+- `npm run test:e2e`: desktop, phone landscape and phone portrait: boot, menus, 15 s race, pause, no
+  console errors; service worker ready. Screenshots in dev/shots (not committed).
+
+Not tested yet: a real phone, real GPU frame rates (headless software rendering runs ~12 fps), real
+gamepads, and how it feels to play. Those need a human.
