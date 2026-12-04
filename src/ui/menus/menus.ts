@@ -16,7 +16,12 @@ import type { RaceResult } from '../../modes/raceSession';
 import { parseSeedCode } from '../../track/seedCode';
 
 export interface MenuActions {
-  quickRace(opts: { driver: CharacterId; biome: BiomeId | 'surprise'; licence: LicenceId; length: LengthClass }): void;
+  quickRace(opts: {
+    driver: CharacterId;
+    biome: BiomeId | 'surprise';
+    licence: LicenceId;
+    length: LengthClass;
+  }): void;
   raceCode(code: string, driver: CharacterId, licence: LicenceId): void;
   resume(): void;
   restart(): void;
@@ -34,7 +39,12 @@ export class Menus {
   readonly el: HTMLDivElement;
   private card: HTMLDivElement;
   portraits = new Map<CharacterId, string>();
-  private pick = { driver: 'kiri' as CharacterId, biome: 'farm' as BiomeId | 'surprise', licence: 'restricted' as LicenceId, length: 'medium' as LengthClass };
+  private pick = {
+    driver: 'kiri' as CharacterId,
+    biome: 'farm' as BiomeId | 'surprise',
+    licence: 'restricted' as LicenceId,
+    length: 'medium' as LengthClass,
+  };
   current = '';
 
   constructor(
@@ -72,7 +82,13 @@ export class Menus {
     this.screen(
       'title',
       h('div', { class: 'greet' }, GREETING),
-      h('h1', { class: 'logo' }, h('span', { class: 'logo-kiwi' }, 'Kiwi'), ' ', h('span', { class: 'logo-kart' }, 'Kart')),
+      h(
+        'h1',
+        { class: 'logo' },
+        h('span', { class: 'logo-kiwi' }, 'Kiwi'),
+        ' ',
+        h('span', { class: 'logo-kart' }, 'Kart'),
+      ),
       h('p', { class: 'tagline' }, TAGLINE),
       h(
         'div',
@@ -91,17 +107,35 @@ export class Menus {
     const detail = h('div', { class: 'driver-detail' });
     const showDetail = (id: CharacterId) => {
       const c = CHARACTERS[id];
-      const bar = (label: string, v: number) => h('div', { class: 'stat' }, h('span', {}, label), h('i', { style: `--v:${v / 5}` }));
+      const bar = (label: string, v: number) =>
+        h('div', { class: 'stat' }, h('span', {}, label), h('i', { style: `--v:${v / 5}` }));
       detail.replaceChildren(
         h('h3', {}, c.name, h('small', {}, ` ${c.animal}`)),
         h('p', {}, c.blurb),
-        h('div', { class: 'stats' }, bar('Speed', c.stats.spd), bar('Accel', c.stats.acc), bar('Handling', c.stats.hdl), bar('Weight', c.stats.wt), bar('Off-road', c.stats.off)),
+        h(
+          'div',
+          { class: 'stats' },
+          bar('Speed', c.stats.spd),
+          bar('Accel', c.stats.acc),
+          bar('Handling', c.stats.hdl),
+          bar('Weight', c.stats.wt),
+          bar('Off-road', c.stats.off),
+        ),
       );
     };
     for (const id of STARTERS) {
       const c = CHARACTERS[id];
       const img = h('img', { alt: c.name, src: this.portraits.get(id) ?? '' });
-      const b = h('button', { class: `driver ${id === this.pick.driver ? 'on' : ''}`, type: 'button', style: `--accent:${c.colour}` }, img, h('span', {}, c.name));
+      const b = h(
+        'button',
+        {
+          class: `driver ${id === this.pick.driver ? 'on' : ''}`,
+          type: 'button',
+          style: `--accent:${c.colour}`,
+        },
+        img,
+        h('span', {}, c.name),
+      );
       onTap(b, () => {
         this.a.click();
         this.pick.driver = id;
@@ -113,11 +147,26 @@ export class Menus {
       grid.append(b);
     }
     showDetail(this.pick.driver);
-    this.screen('driver', h('h2', {}, 'Pick your driver'), h('div', { class: 'driver-layout' }, grid, detail), h('div', { class: 'row' }, button('Back', () => this.title()), button('Next', () => this.setup(), 'primary')));
+    this.screen(
+      'driver',
+      h('h2', {}, 'Pick your driver'),
+      h('div', { class: 'driver-layout' }, grid, detail),
+      h(
+        'div',
+        { class: 'row' },
+        button('Back', () => this.title()),
+        button('Next', () => this.setup(), 'primary'),
+      ),
+    );
   }
 
   setup(): void {
-    const biomes = BIOME_ORDER.map((id) => ({ value: id as BiomeId | 'surprise', label: BIOMES[id].name, disabled: !BIOMES[id].available, title: BIOMES[id].available ? '' : 'Coming in a later build' }));
+    const biomes = BIOME_ORDER.map((id) => ({
+      value: id as BiomeId | 'surprise',
+      label: BIOMES[id].name,
+      disabled: !BIOMES[id].available,
+      title: BIOMES[id].available ? '' : 'Coming in a later build',
+    }));
     biomes.unshift({ value: 'surprise', label: 'Surprise me', disabled: false, title: '' });
     this.screen(
       'setup',
@@ -127,18 +176,36 @@ export class Menus {
       choice(biomes, this.pick.biome, (v) => (this.pick.biome = v)),
       h('label', {}, 'Licence'),
       choice(
-        (['learner', 'restricted', 'full'] as LicenceId[]).map((id) => ({ value: id, label: `${LICENCES[id].badge} · ${LICENCES[id].name}` })),
+        (['learner', 'restricted', 'full'] as LicenceId[]).map((id) => ({
+          value: id,
+          label: `${LICENCES[id].badge} · ${LICENCES[id].name}`,
+        })),
         this.pick.licence,
         (v) => (this.pick.licence = v),
       ),
       h('label', {}, 'Length'),
-      choice(LENGTH_ORDER.map((id) => ({ value: id, label: LENGTHS[id].label })), this.pick.length, (v) => (this.pick.length = v)),
-      h('div', { class: 'row' }, button('Back', () => this.driver()), button('Start!', () => this.a.quickRace({ ...this.pick }), 'primary big')),
+      choice(
+        LENGTH_ORDER.map((id) => ({ value: id, label: LENGTHS[id].label })),
+        this.pick.length,
+        (v) => (this.pick.length = v),
+      ),
+      h(
+        'div',
+        { class: 'row' },
+        button('Back', () => this.driver()),
+        button('Start!', () => this.a.quickRace({ ...this.pick }), 'primary big'),
+      ),
     );
   }
 
   codeEntry(): void {
-    const input = h('input', { class: 'code-input', placeholder: 'FRM-7KQ2-M9X', maxlength: '14', autocapitalize: 'characters', spellcheck: 'false' });
+    const input = h('input', {
+      class: 'code-input',
+      placeholder: 'FRM-7KQ2-M9X',
+      maxlength: '14',
+      autocapitalize: 'characters',
+      spellcheck: 'false',
+    });
     const msg = h('p', { class: 'hint' }, 'Type a seed code to race the exact same track as a mate.');
     const go = () => {
       const p = parseSeedCode(input.value);
@@ -156,7 +223,18 @@ export class Menus {
       e.stopPropagation();
       if (e.key === 'Enter') go();
     });
-    this.screen('code', h('h2', {}, 'Enter a Track Code'), input, msg, h('div', { class: 'row' }, button('Back', () => this.title()), button('Race it', go, 'primary')));
+    this.screen(
+      'code',
+      h('h2', {}, 'Enter a Track Code'),
+      input,
+      msg,
+      h(
+        'div',
+        { class: 'row' },
+        button('Back', () => this.title()),
+        button('Race it', go, 'primary'),
+      ),
+    );
     input.focus();
   }
 
@@ -169,7 +247,14 @@ export class Menus {
     this.screen(
       'pause',
       h('h2', {}, 'Paused'),
-      h('div', { class: 'stack' }, button('Resume', () => this.a.resume(), 'primary'), button('Restart', () => this.a.restart()), button('Settings', () => this.settings(() => this.pause())), button(`Quit · ${FAREWELL}`, () => this.a.quit())),
+      h(
+        'div',
+        { class: 'stack' },
+        button('Resume', () => this.a.resume(), 'primary'),
+        button('Restart', () => this.a.restart()),
+        button('Settings', () => this.settings(() => this.pause())),
+        button(`Quit · ${FAREWELL}`, () => this.a.quit()),
+      ),
     );
   }
 
@@ -179,18 +264,34 @@ export class Menus {
         'tr',
         { class: s.isPlayer ? 'me' : '' },
         h('td', {}, ORDINALS[s.place]),
-        h('td', {}, h('img', { src: this.portraits.get(s.character) ?? '', alt: '' }), CHARACTERS[s.character].name),
+        h(
+          'td',
+          {},
+          h('img', { src: this.portraits.get(s.character) ?? '', alt: '' }),
+          CHARACTERS[s.character].name,
+        ),
         h('td', {}, fmt(s.time) + (s.finished ? '' : ' *')),
       ),
     );
-    const title = r.playerPlace === 1 ? 'Sweet as! You won!' : r.playerPlace <= 3 ? 'Good as gold!' : 'Good effort, mate';
+    const title =
+      r.playerPlace === 1 ? 'Sweet as! You won!' : r.playerPlace <= 3 ? 'Good as gold!' : 'Good effort, mate';
     const code = h('code', { class: 'seed' }, r.track.seedCode);
     this.screen(
       'results',
       h('h2', {}, title),
-      h('p', { class: 'hint' }, `${r.track.meta.name} · best lap ${fmt(r.bestLap)} · ${r.kiwifruit} kiwifruit`),
+      h(
+        'p',
+        { class: 'hint' },
+        `${r.track.meta.name} · best lap ${fmt(r.bestLap)} · ${r.kiwifruit} kiwifruit`,
+      ),
       h('table', { class: 'standings' }, h('tbody', {}, ...rows)),
-      h('p', { class: 'hint small' }, 'Seed code ', code, r.standings.some((s) => !s.finished) ? ' · * estimated' : ''),
+      h(
+        'p',
+        { class: 'hint small' },
+        'Seed code ',
+        code,
+        r.standings.some((s) => !s.finished) ? ' · * estimated' : '',
+      ),
       h(
         'div',
         { class: 'row wrap' },
@@ -221,10 +322,22 @@ export class Menus {
       return h('div', { class: 'setting' }, h('label', {}, label), r);
     };
     const toggle = (label: string, get: () => boolean, set: (v: boolean) => void) =>
-      h('div', { class: 'setting' }, h('label', {}, label), choice([{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }], get() ? 'on' : 'off', (v) => {
-        set(v === 'on');
-        changed();
-      }));
+      h(
+        'div',
+        { class: 'setting' },
+        h('label', {}, label),
+        choice(
+          [
+            { value: 'on', label: 'On' },
+            { value: 'off', label: 'Off' },
+          ],
+          get() ? 'on' : 'off',
+          (v) => {
+            set(v === 'on');
+            changed();
+          },
+        ),
+      );
     const remap = h('div', { class: 'remap' });
     const actions: [Action, string][] = [
       ['up', 'Accelerate'],
@@ -238,17 +351,21 @@ export class Menus {
     const renderRemap = () => {
       remap.replaceChildren(
         ...actions.map(([act, label]) => {
-          const b = button(this.keyboard.bindings[act].map(prettyKey).join(' / '), () => {
-            b.textContent = 'Press a key...';
-            const once = (e: KeyboardEvent) => {
-              e.preventDefault();
-              e.stopPropagation();
-              window.removeEventListener('keydown', once, true);
-              if (e.code !== 'Escape') this.keyboard.bindings[act] = [e.code];
-              renderRemap();
-            };
-            window.addEventListener('keydown', once, true);
-          }, 'small');
+          const b = button(
+            this.keyboard.bindings[act].map(prettyKey).join(' / '),
+            () => {
+              b.textContent = 'Press a key...';
+              const once = (e: KeyboardEvent) => {
+                e.preventDefault();
+                e.stopPropagation();
+                window.removeEventListener('keydown', once, true);
+                if (e.code !== 'Escape') this.keyboard.bindings[act] = [e.code];
+                renderRemap();
+              };
+              window.addEventListener('keydown', once, true);
+            },
+            'small',
+          );
           return h('div', { class: 'setting' }, h('label', {}, label), b);
         }),
       );
@@ -260,21 +377,74 @@ export class Menus {
       h(
         'div',
         { class: 'settings-grid' },
-        slider('Music', () => s.musicVolume, (v) => (s.musicVolume = v)),
-        slider('Sound effects', () => s.sfxVolume, (v) => (s.sfxVolume = v)),
-        toggle('All sound', () => !s.muted, (v) => (s.muted = !v)),
-        h('div', { class: 'setting' }, h('label', {}, 'Touch steering'), choice([{ value: 'buttons', label: 'Buttons' }, { value: 'joystick', label: 'Joystick' }], s.steering, (v) => {
-          s.steering = v;
-          changed();
-        })),
-        toggle('Auto-accelerate (touch)', () => s.autoAccelerate, (v) => (s.autoAccelerate = v)),
-        toggle('Steering assist', () => s.steeringAssist, (v) => (s.steeringAssist = v)),
-        toggle('Reduced motion', () => s.reducedMotion, (v) => (s.reducedMotion = v)),
-        toggle('Captions', () => s.captions, (v) => (s.captions = v)),
-        h('div', { class: 'setting' }, h('label', {}, 'Rival pace'), choice([{ value: 'off', label: 'Off' }, { value: 'mild', label: 'Mild' }, { value: 'classic', label: 'Classic' }], s.pace, (v) => {
-          s.pace = v;
-          changed();
-        })),
+        slider(
+          'Music',
+          () => s.musicVolume,
+          (v) => (s.musicVolume = v),
+        ),
+        slider(
+          'Sound effects',
+          () => s.sfxVolume,
+          (v) => (s.sfxVolume = v),
+        ),
+        toggle(
+          'All sound',
+          () => !s.muted,
+          (v) => (s.muted = !v),
+        ),
+        h(
+          'div',
+          { class: 'setting' },
+          h('label', {}, 'Touch steering'),
+          choice(
+            [
+              { value: 'buttons', label: 'Buttons' },
+              { value: 'joystick', label: 'Joystick' },
+            ],
+            s.steering,
+            (v) => {
+              s.steering = v;
+              changed();
+            },
+          ),
+        ),
+        toggle(
+          'Auto-accelerate (touch)',
+          () => s.autoAccelerate,
+          (v) => (s.autoAccelerate = v),
+        ),
+        toggle(
+          'Steering assist',
+          () => s.steeringAssist,
+          (v) => (s.steeringAssist = v),
+        ),
+        toggle(
+          'Reduced motion',
+          () => s.reducedMotion,
+          (v) => (s.reducedMotion = v),
+        ),
+        toggle(
+          'Captions',
+          () => s.captions,
+          (v) => (s.captions = v),
+        ),
+        h(
+          'div',
+          { class: 'setting' },
+          h('label', {}, 'Rival pace'),
+          choice(
+            [
+              { value: 'off', label: 'Off' },
+              { value: 'mild', label: 'Mild' },
+              { value: 'classic', label: 'Classic' },
+            ],
+            s.pace,
+            (v) => {
+              s.pace = v;
+              changed();
+            },
+          ),
+        ),
       ),
       h('h3', {}, 'Keyboard'),
       remap,
@@ -284,8 +454,15 @@ export class Menus {
 
   glossary(back: () => void): void {
     const list = h('dl', { class: 'glossary' });
-    for (const g of GLOSSARY) list.append(h('dt', {}, g.term, h('small', {}, ` ${g.kind}`)), h('dd', {}, g.meaning));
-    this.screen('glossary', h('h2', {}, 'Glossary'), h('p', { class: 'hint' }, 'Every te reo Māori word and bit of Kiwi slang in the game.'), list, h('div', { class: 'row' }, button('Back', back, 'primary')));
+    for (const g of GLOSSARY)
+      list.append(h('dt', {}, g.term, h('small', {}, ` ${g.kind}`)), h('dd', {}, g.meaning));
+    this.screen(
+      'glossary',
+      h('h2', {}, 'Glossary'),
+      h('p', { class: 'hint' }, 'Every te reo Māori word and bit of Kiwi slang in the game.'),
+      list,
+      h('div', { class: 'row' }, button('Back', back, 'primary')),
+    );
   }
 }
 
@@ -295,5 +472,8 @@ export function fmt(t: number): string {
 }
 
 function prettyKey(code: string): string {
-  return code.replace(/^Key/, '').replace(/^Arrow/, '').replace(/^Digit/, '');
+  return code
+    .replace(/^Key/, '')
+    .replace(/^Arrow/, '')
+    .replace(/^Digit/, '');
 }

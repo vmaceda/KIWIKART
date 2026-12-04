@@ -48,7 +48,8 @@ export function detectCorners(d: Draft): Corner[] {
     const w = 8;
     for (let p = 0; p < a.length; p++) {
       let isPeak = true;
-      for (let q = Math.max(0, p - w); q <= Math.min(a.length - 1, p + w); q++) if (a[q] > a[p]) isPeak = false;
+      for (let q = Math.max(0, p - w); q <= Math.min(a.length - 1, p + w); q++)
+        if (a[q] > a[p]) isPeak = false;
       if (isPeak && (!peaks.length || p - peaks[peaks.length - 1] > w)) peaks.push(p);
     }
     let from = 0;
@@ -85,14 +86,19 @@ export function detectCorners(d: Draft): Corner[] {
 const gapAfter = (a: Corner, b: Corner, n: number) => (((b.start - a.end) % n) + n) % n;
 
 /** All signature corners present, most memorable first, with their location. */
-export function detectSignatures(d: Draft, corners: Corner[], features: Feature[]): { id: SignatureId; s: number }[] {
+export function detectSignatures(
+  d: Draft,
+  corners: Corner[],
+  features: Feature[],
+): { id: SignatureId; s: number }[] {
   const deg = Math.PI / 180;
   const n = d.n;
   const sp = d.spacing;
   const found: { id: SignatureId; s: number }[] = [];
   if (d.crossings.length) found.push({ id: 'bridgeCrossover', s: d.crossings[0].upper });
   for (const c of corners) {
-    if (Math.abs(c.turn) > 200 * deg && c.radius >= 22 && c.radius <= 75) found.push({ id: 'carousel', s: c.apex });
+    if (Math.abs(c.turn) > 200 * deg && c.radius >= 22 && c.radius <= 75)
+      found.push({ id: 'carousel', s: c.apex });
   }
   const jump = features.find((f) => f.type === 'jump');
   if (jump) found.push({ id: 'jump', s: jump.s });
@@ -116,9 +122,20 @@ export function detectSignatures(d: Draft, corners: Corner[], features: Feature[
     const a = corners[i];
     const b = corners[(i + 1) % m];
     const gap = gapAfter(a, b, n) * sp;
-    if (Math.sign(a.turn) === Math.sign(b.turn) && gap < 45 && Math.abs(a.turn) > 35 * deg && Math.abs(b.turn) > 35 * deg)
+    if (
+      Math.sign(a.turn) === Math.sign(b.turn) &&
+      gap < 45 &&
+      Math.abs(a.turn) > 35 * deg &&
+      Math.abs(b.turn) > 35 * deg
+    )
       found.push({ id: 'doubleApex', s: a.end });
-    if (Math.sign(a.turn) !== Math.sign(b.turn) && gap < 30 && a.radius < 45 && b.radius < 45 && Math.abs(a.turn) > 18 * deg)
+    if (
+      Math.sign(a.turn) !== Math.sign(b.turn) &&
+      gap < 30 &&
+      a.radius < 45 &&
+      b.radius < 45 &&
+      Math.abs(a.turn) > 18 * deg
+    )
       found.push({ id: 'chicane', s: a.end });
   }
   for (const c of corners) {
@@ -212,7 +229,8 @@ export function placeJump(d: Draft, rng: Rng, chance: number): Feature | null {
     if (s < 60 || s + len > d.n - 140) return false; // not on the start straight
     for (const c of d.crossings) if (Math.abs(c.upper - s) < 200 || Math.abs(c.lower - s) < 200) return false;
     // Flat enough.
-    for (let i = s; i < s + len; i++) if (Math.abs(d.y[(i + 2) % d.n] - d.y[i % d.n]) / 2 > 0.05) return false;
+    for (let i = s; i < s + len; i++)
+      if (Math.abs(d.y[(i + 2) % d.n] - d.y[i % d.n]) / 2 > 0.05) return false;
     return true;
   });
   if (!runs.length) return null;

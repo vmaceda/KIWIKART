@@ -28,7 +28,12 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
 
   // Sky dome with a vertical gradient (vertex colours) and a few puffy clouds.
   const skyGeo = new THREE.SphereGeometry(1500, 24, 12);
-  const skyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
+  const skyMat = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    side: THREE.BackSide,
+    fog: false,
+    depthWrite: false,
+  });
   const sky = new THREE.Mesh(skyGeo, skyMat);
   sky.renderOrder = -1;
   scene.add(sky);
@@ -79,8 +84,17 @@ function buildClouds(): THREE.Mesh {
     const cz = Math.sin(a) * r;
     const puffs = rng.int(4, 7);
     for (let p = 0; p < puffs; p++)
-      k.sphere(rng.range(25, 50), '#ffffff', [cx + rng.range(-60, 60), y + rng.range(-10, 15), cz + rng.range(-30, 30)], [1.4, 0.7, 1], 8);
+      k.sphere(
+        rng.range(25, 50),
+        '#ffffff',
+        [cx + rng.range(-60, 60), y + rng.range(-10, 15), cz + rng.range(-30, 30)],
+        [1.4, 0.7, 1],
+        8,
+      );
   }
-  const mesh = new THREE.Mesh(k.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0.92 }));
+  const mesh = new THREE.Mesh(
+    k.build(),
+    new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0.92 }),
+  );
   return mesh;
 }

@@ -30,7 +30,10 @@ export function toonVC(): THREE.MeshToonMaterial {
   return m;
 }
 
-export function toon(color: string | number, opts: { emissive?: string | number; transparent?: boolean; opacity?: number } = {}): THREE.MeshToonMaterial {
+export function toon(
+  color: string | number,
+  opts: { emissive?: string | number; transparent?: boolean; opacity?: number } = {},
+): THREE.MeshToonMaterial {
   const key = `toon:${color}:${opts.emissive ?? ''}:${opts.transparent ? opts.opacity : ''}`;
   let m = cache.get(key) as THREE.MeshToonMaterial | undefined;
   if (!m) {
@@ -52,7 +55,10 @@ export function outlineMaterial(thickness = 0.035, color = 0x2a2238): THREE.Shad
   let m = cache.get(key) as THREE.ShaderMaterial | undefined;
   if (!m) {
     m = new THREE.ShaderMaterial({
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { thickness: { value: thickness }, color: { value: new THREE.Color(color) } }]),
+      uniforms: THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        { thickness: { value: thickness }, color: { value: new THREE.Color(color) } },
+      ]),
       vertexShader: /* glsl */ `
         uniform float thickness;
         #include <common>

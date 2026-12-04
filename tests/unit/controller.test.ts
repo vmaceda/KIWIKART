@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { KART } from '../../src/config/kart';
 import { SIM_DT } from '../../src/core/loop';
-import { emptyInput, makeKartState, makeStats, stepKart, type KartInput } from '../../src/physics/kartController';
+import {
+  emptyInput,
+  makeKartState,
+  makeStats,
+  stepKart,
+  type KartInput,
+} from '../../src/physics/kartController';
 import { TrackSpace } from '../../src/physics/trackSpace';
 import { generateTrack } from '../../src/track/generator';
 
@@ -10,7 +16,12 @@ const ts = new TrackSpace(track);
 // Grid slot 0 sits on the start straight, facing along the road.
 const start = track.n - 60;
 
-function run(k: ReturnType<typeof makeKartState>, stats: ReturnType<typeof makeStats>, input: Partial<KartInput>, seconds: number) {
+function run(
+  k: ReturnType<typeof makeKartState>,
+  stats: ReturnType<typeof makeStats>,
+  input: Partial<KartInput>,
+  seconds: number,
+) {
   const inp = { ...emptyInput(), ...input };
   const steps = Math.round(seconds / SIM_DT);
   const evs = [];

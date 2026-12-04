@@ -95,14 +95,25 @@ export class App {
 
   private actions() {
     return {
-      quickRace: (o: { driver: CharacterId; biome: BiomeId | 'surprise'; licence: LicenceId; length: LengthClass }) => {
+      quickRace: (o: {
+        driver: CharacterId;
+        biome: BiomeId | 'surprise';
+        licence: LicenceId;
+        length: LengthClass;
+      }) => {
         const biomes = availableBiomes();
         const biome = o.biome === 'surprise' ? biomes[Math.floor(uiRandom() * biomes.length)].id : o.biome;
         this.save.lastDriver = o.driver;
         this.save.lastLicence = o.licence;
         this.save.lastLength = o.length;
         writeSave(this.save);
-        void this.startRace({ code: makeSeedCode(biome, o.length, uiRandom), licence: o.licence, player: o.driver, laps: 3, pace: this.save.settings.pace });
+        void this.startRace({
+          code: makeSeedCode(biome, o.length, uiRandom),
+          licence: o.licence,
+          player: o.driver,
+          laps: 3,
+          pace: this.save.settings.pace,
+        });
       },
       raceCode: (code: string, driver: CharacterId, licence: LicenceId) => {
         void this.startRace({ code, licence, player: driver, laps: 3, pace: this.save.settings.pace });
@@ -124,7 +135,11 @@ export class App {
       nextTrack: () => {
         if (!this.lastSetup) return;
         const p = parseSeedCode(this.lastSetup.code)!;
-        void this.startRace({ ...this.lastSetup, code: makeSeedCode(p.biome, p.lengthClass, uiRandom), skipIntro: false });
+        void this.startRace({
+          ...this.lastSetup,
+          code: makeSeedCode(p.biome, p.lengthClass, uiRandom),
+          skipIntro: false,
+        });
       },
       raceAgain: () => {
         if (this.lastSetup) void this.startRace({ ...this.lastSetup, skipIntro: true });
@@ -206,7 +221,8 @@ export class App {
     this.save.racesRun++;
     this.save.kiwifruitBank += r.kiwifruit;
     const key = r.track.seedCode;
-    if (r.bestLap > 0 && (!this.save.bestTimes[key] || r.bestLap < this.save.bestTimes[key])) this.save.bestTimes[key] = r.bestLap;
+    if (r.bestLap > 0 && (!this.save.bestTimes[key] || r.bestLap < this.save.bestTimes[key]))
+      this.save.bestTimes[key] = r.bestLap;
     writeSave(this.save);
     this.touch.show(false);
     this.menus.results(r);

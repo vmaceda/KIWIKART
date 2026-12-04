@@ -24,7 +24,8 @@ export function buildIdleScene(gfx: SceneBundle): IdleScene {
     const r = rng.range(14, 50);
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (rng.chance(0.6)) k.cyl(0.3, 0.4, 2.4, '#6d4c41', [x, 1.2, z]).sphere(2.2, '#4f8f3a', [x, 3.8, z], [1, 0.85, 1], 10);
+    if (rng.chance(0.6))
+      k.cyl(0.3, 0.4, 2.4, '#6d4c41', [x, 1.2, z]).sphere(2.2, '#4f8f3a', [x, 3.8, z], [1, 0.85, 1], 10);
     else k.sphere(0.55, '#f5f5f5', [x, 0.75, z], [1.3, 1, 1], 10).sphere(0.25, '#3e3e3e', [x, 0.85, z + 0.7]);
   }
   group.add(new THREE.Mesh(k.build(), toonVC()));

@@ -91,7 +91,8 @@ function buildCandidate(
     const da = Math.min(cr[0].a, d.n - cr[0].a);
     const db = Math.min(cr[0].b, d.n - cr[0].b);
     d.crossings = da > db ? [{ upper: cr[0].a, lower: cr[0].b }] : [{ upper: cr[0].b, lower: cr[0].a }];
-    if (Math.min(d.crossings[0].upper, d.n - d.crossings[0].upper) * d.spacing < 160) return fail('crossingNearStart');
+    if (Math.min(d.crossings[0].upper, d.n - d.crossings[0].upper) * d.spacing < 160)
+      return fail('crossingNearStart');
   }
   const elevRng = new Rng(`${seed}#${index}|elev`);
   if (!applyElevation(d, elevRng, biome.elevationAmp)) return fail('grade');
@@ -140,14 +141,32 @@ export function generateTrack(seedCode: string): { track: TrackData; stats: GenS
     const first = new Rng(`${seed}|template`).int(0, TEMPLATE_COUNT - 1);
     for (let t = 0; t < TEMPLATE_COUNT * 4 && !best; t++) {
       const ctrl = templateCtrl(first + t);
-      best = buildCandidate(seed, 1000 + t, biome, L.min * 0.85, L.max * 1.15, L.target, { family: 'template', ctrl, crossing: false }, reasons);
+      best = buildCandidate(
+        seed,
+        1000 + t,
+        biome,
+        L.min * 0.85,
+        L.max * 1.15,
+        L.target,
+        { family: 'template', ctrl, crossing: false },
+        reasons,
+      );
     }
     if (!best) throw new Error('No template produced a valid track');
   }
-  return { track: finalise(seed, parsed.lengthClass, biome, best, fallback), stats: { tried, valid, fallback, reasons } };
+  return {
+    track: finalise(seed, parsed.lengthClass, biome, best, fallback),
+    stats: { tried, valid, fallback, reasons },
+  };
 }
 
-function finalise(seed: string, lengthClass: TrackData['lengthClass'], biome: BiomeDef, c: Candidate, fallback: boolean): TrackData {
+function finalise(
+  seed: string,
+  lengthClass: TrackData['lengthClass'],
+  biome: BiomeDef,
+  c: Candidate,
+  fallback: boolean,
+): TrackData {
   const d = c.draft;
   const streams = {
     hazards: new Rng(`${seed}|hazards`),
@@ -163,14 +182,22 @@ function finalise(seed: string, lengthClass: TrackData['lengthClass'], biome: Bi
   const line = computeRacingLine(d);
   const items = placeItems(d, streams.items, occ, line.offset);
   const features: Feature[] = [...(c.jump ? [c.jump] : []), ...hazards, ...items];
-  if (d.crossings.length) features.push({ type: 'bridge', s: d.crossings[0].upper, len: 40, lateral: 0, data: [d.crossings[0].lower] });
+  if (d.crossings.length)
+    features.push({
+      type: 'bridge',
+      s: d.crossings[0].upper,
+      len: 40,
+      lateral: 0,
+      data: [d.crossings[0].lower],
+    });
   const landmarks = placeLandmarks(d, streams.decor, features);
   // Pick the signature corner: most memorable present.
   const sig = c.signatures.slice().sort((a, b) => rankOf(b.id) - rankOf(a.id))[0];
   const surf = SURFACE_INDEX[biome.roadSurface as SurfaceId] ?? 0;
   const surface = new Uint8Array(d.n).fill(surf);
   for (const f of features)
-    if (f.type === 'cattleStop') for (let ds = -2; ds <= 2; ds++) surface[(f.s + ds + d.n) % d.n] = SURFACE_INDEX.cattlestop;
+    if (f.type === 'cattleStop')
+      for (let ds = -2; ds <= 2; ds++) surface[(f.s + ds + d.n) % d.n] = SURFACE_INDEX.cattlestop;
   let yMin = Infinity;
   let yMax = -Infinity;
   for (let i = 0; i < d.n; i++) {
@@ -179,7 +206,10 @@ function finalise(seed: string, lengthClass: TrackData['lengthClass'], biome: Bi
   }
   const tight = c.corners.filter((k) => k.radius < 25).length;
   const mr = minRadius(d);
-  const difficulty = Math.max(1, Math.min(5, Math.round(1 + tight * 0.7 + (mr < 18 ? 1 : 0) + (yMax - yMin) / 8 + hazards.length * 0.2)));
+  const difficulty = Math.max(
+    1,
+    Math.min(5, Math.round(1 + tight * 0.7 + (mr < 18 ? 1 : 0) + (yMax - yMin) / 8 + hazards.length * 0.2)),
+  );
   const f32 = (a: ArrayLike<number>) => Float32Array.from(a as ArrayLike<number>);
   return {
     version: TRACK.version,
@@ -242,7 +272,21 @@ const rankOf = (id: SignatureId) => RANKS[id];
 
 /** Arrays to transfer (not copy) when posting from the worker. */
 export function transferables(t: TrackData): ArrayBuffer[] {
-  return [t.px, t.py, t.pz, t.tx, t.tz, t.curvature, t.bank, t.wL, t.wR, t.bL, t.bR, t.surface, t.lineOffset, t.lineRadius, t.minimap].map(
-    (a) => a.buffer as ArrayBuffer,
-  );
+  return [
+    t.px,
+    t.py,
+    t.pz,
+    t.tx,
+    t.tz,
+    t.curvature,
+    t.bank,
+    t.wL,
+    t.wR,
+    t.bL,
+    t.bR,
+    t.surface,
+    t.lineOffset,
+    t.lineRadius,
+    t.minimap,
+  ].map((a) => a.buffer as ArrayBuffer);
 }

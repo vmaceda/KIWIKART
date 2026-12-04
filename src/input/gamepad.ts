@@ -13,7 +13,16 @@ export interface PadState {
 const DEAD = 0.15;
 
 export function readGamepad(): PadState {
-  const s: PadState = { connected: false, steer: 0, throttle: 0, brake: 0, drift: false, item: false, aim: 0, pause: false };
+  const s: PadState = {
+    connected: false,
+    steer: 0,
+    throttle: 0,
+    brake: 0,
+    drift: false,
+    item: false,
+    aim: 0,
+    pause: false,
+  };
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   for (const p of pads) {
     if (!p || !p.connected) continue;

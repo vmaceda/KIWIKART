@@ -94,7 +94,10 @@ export class Hud {
   private toMini(x: number, z: number): [number, number] {
     const W = this.mini.width;
     const pad = 14;
-    return [pad + ((x - this.miniTf.ox) / this.miniTf.size) * (W - pad * 2), pad + ((z - this.miniTf.oz) / this.miniTf.size) * (W - pad * 2)];
+    return [
+      pad + ((x - this.miniTf.ox) / this.miniTf.size) * (W - pad * 2),
+      pad + ((z - this.miniTf.oz) / this.miniTf.size) * (W - pad * 2),
+    ];
   }
 
   drawMinimap(karts: HudKart[], startX: number, startZ: number): void {
@@ -124,7 +127,19 @@ export class Hud {
     }
   }
 
-  update(dt: number, s: { place: number; lap: number; laps: number; kmh: number; kiwifruit: number; wrongWay: boolean; time: number; warning: boolean }): void {
+  update(
+    dt: number,
+    s: {
+      place: number;
+      lap: number;
+      laps: number;
+      kmh: number;
+      kiwifruit: number;
+      wrongWay: boolean;
+      time: number;
+      warning: boolean;
+    },
+  ): void {
     this.pos.textContent = ORDINALS[s.place] ?? `${s.place}th`;
     this.pos.dataset.place = String(s.place);
     this.lap.textContent = `Lap ${Math.min(s.lap, s.laps)}/${s.laps}`;

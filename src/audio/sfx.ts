@@ -14,7 +14,8 @@ export const sfx = {
     s.burst(0.35 + t * 0.15, { freq: 600, sweep: 4, gain: 0.25 });
     s.tone(220, 0.3, { type: 'sawtooth', gain: 0.08, slide: 2.5 });
   },
-  thud: (strength: number) => s.burst(0.18, { freq: 180, type: 'lowpass', gain: Math.min(0.5, 0.1 + strength * 0.02) }),
+  thud: (strength: number) =>
+    s.burst(0.18, { freq: 180, type: 'lowpass', gain: Math.min(0.5, 0.1 + strength * 0.02) }),
   bump: (strength: number) => s.burst(0.12, { freq: 400, q: 2, gain: Math.min(0.4, 0.08 + strength * 0.03) }),
   land: () => s.burst(0.15, { freq: 250, type: 'lowpass', gain: 0.25 }),
   stall: () => {

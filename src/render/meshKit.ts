@@ -10,7 +10,13 @@ export type V3 = [number, number, number];
 export class MeshKit {
   private parts: THREE.BufferGeometry[] = [];
 
-  add(geo: THREE.BufferGeometry, color: string | number, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]): this {
+  add(
+    geo: THREE.BufferGeometry,
+    color: string | number,
+    pos: V3 = [0, 0, 0],
+    rot: V3 = [0, 0, 0],
+    scale: V3 = [1, 1, 1],
+  ): this {
     const g = geo.index ? geo.toNonIndexed() : geo;
     g.deleteAttribute('uv');
     const m = new THREE.Matrix4().compose(
@@ -32,15 +38,36 @@ export class MeshKit {
     return this;
   }
 
-  sphere(r: number, color: string | number, pos: V3, scale: V3 = [1, 1, 1], seg = 14, rot: V3 = [0, 0, 0]): this {
-    return this.add(new THREE.SphereGeometry(r, seg, Math.max(6, Math.round(seg * 0.7))), color, pos, rot, scale);
+  sphere(
+    r: number,
+    color: string | number,
+    pos: V3,
+    scale: V3 = [1, 1, 1],
+    seg = 14,
+    rot: V3 = [0, 0, 0],
+  ): this {
+    return this.add(
+      new THREE.SphereGeometry(r, seg, Math.max(6, Math.round(seg * 0.7))),
+      color,
+      pos,
+      rot,
+      scale,
+    );
   }
 
   box(w: number, h: number, d: number, color: string | number, pos: V3, rot: V3 = [0, 0, 0]): this {
     return this.add(new THREE.BoxGeometry(w, h, d), color, pos, rot);
   }
 
-  cyl(rTop: number, rBot: number, h: number, color: string | number, pos: V3, rot: V3 = [0, 0, 0], seg = 12): this {
+  cyl(
+    rTop: number,
+    rBot: number,
+    h: number,
+    color: string | number,
+    pos: V3,
+    rot: V3 = [0, 0, 0],
+    seg = 12,
+  ): this {
     return this.add(new THREE.CylinderGeometry(rTop, rBot, h, seg), color, pos, rot);
   }
 
@@ -52,7 +79,14 @@ export class MeshKit {
     return this.add(new THREE.CapsuleGeometry(r, len, 4, 10), color, pos, rot);
   }
 
-  torus(r: number, tube: number, color: string | number, pos: V3, rot: V3 = [0, 0, 0], arc = Math.PI * 2): this {
+  torus(
+    r: number,
+    tube: number,
+    color: string | number,
+    pos: V3,
+    rot: V3 = [0, 0, 0],
+    arc = Math.PI * 2,
+  ): this {
     return this.add(new THREE.TorusGeometry(r, tube, 8, 16, arc), color, pos, rot);
   }
 

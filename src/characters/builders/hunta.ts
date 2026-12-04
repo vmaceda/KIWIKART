@@ -18,5 +18,13 @@ export function buildHunta(): CharacterParts {
   eyes(head, 0.17, 0.08, 0.3, 0.11, '#6d4c41');
   // Floppy ears (extra part wags).
   for (const s of [1, -1]) extra.sphere(0.17, black, [0.36 * s, -0.12, 0], [0.45, 1.25, 0.8], 10);
-  return { body, head, extra, headPivot: [0, 1.0, 0.05], extraPivot: [0, 1.15, 0.05], scale: 1, extraMotion: 'wag' };
+  return {
+    body,
+    head,
+    extra,
+    headPivot: [0, 1.0, 0.05],
+    extraPivot: [0, 1.15, 0.05],
+    scale: 1,
+    extraMotion: 'wag',
+  };
 }

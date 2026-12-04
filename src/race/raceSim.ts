@@ -7,6 +7,7 @@ import { AiDriver } from '../ai/driver';
 import { speedProfile } from '../ai/speedProfile';
 import { AI, type PaceMode } from '../config/ai';
 import { KART } from '../config/kart';
+import type { ItemId } from '../config/items';
 import { LICENCES, type LicenceId } from '../config/classes';
 import { CHARACTERS, type CharacterId } from '../characters/registry';
 import { Rng } from '../core/rng';
@@ -55,7 +56,7 @@ export interface Kart {
   stuckEvents: number;
   throttleAt: number; // countdown time when throttle was first pressed (rocket start)
   /** Item slot and related state is owned by the items module; kept here for convenience. */
-  item: string | null;
+  item: ItemId | null;
   itemCount: number;
   rouletteT: number;
   shieldT: number;
@@ -128,9 +129,17 @@ export class RaceSim {
       const stats = makeStats(lic.topSpeed, def.weight, def.stats);
       const slot = opts.track.grid[idx];
       const st = makeKartState(this.track, slot.s, slot.lateral);
-      const profile = speedProfile(opts.track, stats.topSpeed, AI.cornerAccel * (0.82 + 0.18 * lic.aiSkill) * (stats.lateralAccel / KART.steer.lateralAccel), AI.brakeDecel);
+      const profile = speedProfile(
+        opts.track,
+        stats.topSpeed,
+        AI.cornerAccel * (0.82 + 0.18 * lic.aiSkill) * (stats.lateralAccel / KART.steer.lateralAccel),
+        AI.brakeDecel,
+      );
       this.profileByKart.push(profile);
-      const ai = !isPlayer || opts.autopilot ? new AiDriver(def.personality, lic.aiSkill, new Rng(`${opts.seed}|ai|${idx}`), profile) : null;
+      const ai =
+        !isPlayer || opts.autopilot
+          ? new AiDriver(def.personality, lic.aiSkill, new Rng(`${opts.seed}|ai|${idx}`), profile)
+          : null;
       this.karts.push({
         index: idx,
         character: ch,
@@ -226,7 +235,8 @@ export class RaceSim {
     for (const k of this.karts) {
       if (k.ai) {
         const skill = LICENCES[this.opts.licence].aiSkill;
-        if (this.rng.chance(0.25 + 0.5 * skill)) boost(k.st, KART.boost.rocketStartTime * this.rng.range(0.5, 1));
+        if (this.rng.chance(0.25 + 0.5 * skill))
+          boost(k.st, KART.boost.rocketStartTime * this.rng.range(0.5, 1));
         continue;
       }
       if (playerInput.throttle > 0.5 && k.throttleAt !== Infinity) {
@@ -265,7 +275,14 @@ export class RaceSim {
       const view = {
         others: this.karts
           .filter((o) => o !== k)
-          .map((o) => ({ x: o.st.x, z: o.st.z, s: o.st.proj.s, lateral: o.st.proj.lateral, speed: o.st.speed, dist: o.dist })),
+          .map((o) => ({
+            x: o.st.x,
+            z: o.st.z,
+            s: o.st.proj.s,
+            lateral: o.st.proj.lateral,
+            speed: o.st.speed,
+            dist: o.dist,
+          })),
         myDist: k.dist,
         playerDist: this.player.dist,
         pace: k.isPlayer ? ('off' as PaceMode) : this.opts.pace,
@@ -290,7 +307,8 @@ export class RaceSim {
     k.prevS = s;
 
     // Last good road position (for rescues).
-    const onRoad = st.proj.lateral < this.track.t.wL[st.proj.i] && st.proj.lateral > -this.track.t.wR[st.proj.i];
+    const onRoad =
+      st.proj.lateral < this.track.t.wL[st.proj.i] && st.proj.lateral > -this.track.t.wR[st.proj.i];
     if (onRoad && st.grounded && ds > 0) k.lastGoodS = s;
 
     // Stuck watchdog: accelerating but not progressing.
@@ -309,11 +327,13 @@ export class RaceSim {
       k.progressMark = k.dist;
     }
     // Fell out of the world (safety net).
-    if (st.y < this.track.height(st.proj.i, st.proj.t, st.proj.lateral) - 15 || !Number.isFinite(st.x)) this.rescue(k, 'fell');
+    if (st.y < this.track.height(st.proj.i, st.proj.t, st.proj.lateral) - 15 || !Number.isFinite(st.x))
+      this.rescue(k, 'fell');
 
     // Wrong way (player only).
     if (k.isPlayer && !k.finished) {
-      const fwd = Math.sin(st.heading) * this.track.t.tx[st.proj.i] + Math.cos(st.heading) * this.track.t.tz[st.proj.i];
+      const fwd =
+        Math.sin(st.heading) * this.track.t.tx[st.proj.i] + Math.cos(st.heading) * this.track.t.tz[st.proj.i];
       if (fwd < KART.wrongWay.dot && Math.abs(st.speed) > KART.wrongWay.minSpeed) k.wrongWayT += dt;
       else k.wrongWayT = Math.max(0, k.wrongWayT - dt * 2);
       const ww = k.wrongWayT > KART.wrongWay.time;
@@ -332,7 +352,12 @@ export class RaceSim {
     // Go back from the last good sample; never onto the start of a jump ramp.
     let target = this.track.wrap(Math.floor(k.lastGoodS) - Math.round(KART.rescue.backOff / this.track.sp));
     for (const f of this.track.t.features)
-      if (f.type === 'jump' && this.track.delta(f.s - 10, target) >= 0 && this.track.delta(target, f.s + 60) >= 0) target = this.track.wrap(f.s - 15);
+      if (
+        f.type === 'jump' &&
+        this.track.delta(f.s - 10, target) >= 0 &&
+        this.track.delta(target, f.s + 60) >= 0
+      )
+        target = this.track.wrap(f.s - 15);
     k.rescueTarget = target;
     k.st.speed = 0;
     k.st.kiwifruit = Math.max(0, k.st.kiwifruit - KART.rescue.kiwifruitCost);
@@ -372,7 +397,12 @@ export class RaceSim {
     if (!k.ai) {
       // The AI drives the player's kart to a stop after the line.
       const def = CHARACTERS[k.character];
-      k.ai = new AiDriver(def.personality, 0.8, new Rng(`${this.opts.seed}|ai|player`), this.profileByKart[k.index]);
+      k.ai = new AiDriver(
+        def.personality,
+        0.8,
+        new Rng(`${this.opts.seed}|ai|player`),
+        this.profileByKart[k.index],
+      );
     }
   }
 

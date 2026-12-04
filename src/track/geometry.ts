@@ -5,7 +5,15 @@
 import { TRACK } from '../config/track';
 import { clamp } from '../core/mathx';
 import type { Rng } from '../core/rng';
-import { computeFrames, cyclicGap, densePolyline, polylineLength, resampleClosed, smoothClosed, type Pt } from './spline';
+import {
+  computeFrames,
+  cyclicGap,
+  densePolyline,
+  polylineLength,
+  resampleClosed,
+  smoothClosed,
+  type Pt,
+} from './spline';
 
 export interface Draft {
   n: number;

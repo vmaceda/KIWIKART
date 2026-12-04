@@ -97,4 +97,5 @@ export function biomeByPrefix(prefix: string): BiomeDef | undefined {
   return BIOME_ORDER.map((id) => BIOMES[id]).find((b) => b.prefix === p);
 }
 
-export const availableBiomes = (): BiomeDef[] => BIOME_ORDER.map((id) => BIOMES[id]).filter((b) => b.available);
+export const availableBiomes = (): BiomeDef[] =>
+  BIOME_ORDER.map((id) => BIOMES[id]).filter((b) => b.available);

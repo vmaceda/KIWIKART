@@ -14,7 +14,11 @@ export const elongated: FamilyFn = (rng) => {
   if (rng.chance(0.5)) segs.push({ len: R1 * Math.PI, turn: Math.PI });
   else {
     const a = rng.range(80, 100) * deg;
-    segs.push({ len: R1 * a, turn: a }, { len: rng.range(20, 50), turn: 0 }, { len: R1 * (Math.PI - a), turn: Math.PI - a });
+    segs.push(
+      { len: R1 * a, turn: a },
+      { len: rng.range(20, 50), turn: 0 },
+      { len: R1 * (Math.PI - a), turn: Math.PI - a },
+    );
   }
   // Bottom side.
   segs.push({ len: rng.range(40, 80), turn: 0 });
@@ -40,10 +44,11 @@ export const elongated: FamilyFn = (rng) => {
   }
   const f = (Math.PI * 2 - neg) / pos;
   if (!(f > 0.6 && f < 1.5)) return null;
-  for (const s of segs) if (s.turn > 0) {
-    s.turn *= f;
-    s.len *= f;
-  }
+  for (const s of segs)
+    if (s.turn > 0) {
+      s.turn *= f;
+      s.len *= f;
+    }
   const ctrl = walkSegments(segs);
   return ctrl ? { ctrl, crossing: false } : null;
 };

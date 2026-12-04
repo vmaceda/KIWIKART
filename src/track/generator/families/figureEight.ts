@@ -22,10 +22,11 @@ function lobe(rng: Rng, dir: number, total: number): Seg[] | null {
   }
   const f = (total + neg) / pos;
   if (!(f > 0.5 && f < 1.8)) return null;
-  for (const s of segs) if (s.turn * dir > 0) {
-    s.turn *= f;
-    s.len *= Math.min(f, 1.4);
-  }
+  for (const s of segs)
+    if (s.turn * dir > 0) {
+      s.turn *= f;
+      s.len *= Math.min(f, 1.4);
+    }
   return segs;
 }
 

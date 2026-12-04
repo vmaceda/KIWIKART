@@ -69,7 +69,16 @@ export function clearanceViolations(d: Draft, limit = 1): number {
   return bad;
 }
 
-function segIntersect(ax: number, az: number, bx: number, bz: number, cx: number, cz: number, dx: number, dz: number) {
+function segIntersect(
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+  cx: number,
+  cz: number,
+  dx: number,
+  dz: number,
+) {
   const d1 = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx);
   const d2 = (dx - cx) * (bz - cz) - (dz - cz) * (bx - cx);
   const d3 = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);

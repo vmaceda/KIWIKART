@@ -56,14 +56,32 @@ export class Effects {
     this.points.frustumCulled = false;
   }
 
-  emit(p: THREE.Vector3, colour: string, opts: { speed?: number; up?: number; life?: number; size?: number; gravity?: number; spread?: number } = {}): void {
+  emit(
+    p: THREE.Vector3,
+    colour: string,
+    opts: {
+      speed?: number;
+      up?: number;
+      life?: number;
+      size?: number;
+      gravity?: number;
+      spread?: number;
+    } = {},
+  ): void {
     const i = this.next;
     this.next = (this.next + 1) % MAX;
     const c = new THREE.Color(colour);
     const sp = opts.speed ?? 3;
     const spread = opts.spread ?? 1;
     this.pos.set([p.x, p.y, p.z], i * 3);
-    this.vel.set([(uiRandom() - 0.5) * sp * spread, (opts.up ?? 1) * (0.5 + uiRandom()) * sp * 0.6, (uiRandom() - 0.5) * sp * spread], i * 3);
+    this.vel.set(
+      [
+        (uiRandom() - 0.5) * sp * spread,
+        (opts.up ?? 1) * (0.5 + uiRandom()) * sp * 0.6,
+        (uiRandom() - 0.5) * sp * spread,
+      ],
+      i * 3,
+    );
     this.col.set([c.r, c.g, c.b], i * 3);
     this.life[i] = this.maxLife[i] = (opts.life ?? 0.4) * (0.7 + uiRandom() * 0.6);
     this.baseSize[i] = (opts.size ?? 0.25) * (this.reducedMotion ? 0.7 : 1);
@@ -72,7 +90,8 @@ export class Effects {
 
   sparks(p: THREE.Vector3, tier: number): void {
     const n = tier >= 3 ? 3 : 2;
-    for (let k = 0; k < n; k++) this.emit(p, TIER_COLOURS[tier], { speed: 4, up: 1, life: 0.3, size: 0.22 + tier * 0.04 });
+    for (let k = 0; k < n; k++)
+      this.emit(p, TIER_COLOURS[tier], { speed: 4, up: 1, life: 0.3, size: 0.22 + tier * 0.04 });
   }
 
   puff(p: THREE.Vector3, colour = '#dddddd', size = 0.6): void {

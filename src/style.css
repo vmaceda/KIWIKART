@@ -72,7 +72,8 @@ body {
   display: none;
   align-items: center;
   justify-content: center;
-  padding: calc(12px + var(--edge-t)) calc(12px + var(--edge-r)) calc(12px + var(--edge-b)) calc(12px + var(--edge-l));
+  padding: calc(12px + var(--edge-t)) calc(12px + var(--edge-r)) calc(12px + var(--edge-b))
+    calc(12px + var(--edge-l));
   background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0) 30%, rgba(20, 40, 30, 0.25) 100%);
   z-index: 20;
 }
@@ -696,7 +697,9 @@ body {
   transform: translateX(-50%);
   background: rgba(0, 0, 0, 0.65);
   color: #9f9;
-  font: 12px ui-monospace, monospace;
+  font:
+    12px ui-monospace,
+    monospace;
   padding: 3px 8px;
   border-radius: 6px;
   z-index: 50;

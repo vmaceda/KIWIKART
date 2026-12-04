@@ -15,7 +15,9 @@ export class Synth {
   /** Must be called from a user gesture (tap / key) for mobile browsers. */
   unlock(): void {
     if (!this.ctx) {
-      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
@@ -62,7 +64,18 @@ export class Synth {
   }
 
   /** A pitched blip with an envelope. */
-  tone(freq: number, dur: number, opts: { type?: OscillatorType; gain?: number; slide?: number; at?: number; bus?: AudioNode; attack?: number } = {}): void {
+  tone(
+    freq: number,
+    dur: number,
+    opts: {
+      type?: OscillatorType;
+      gain?: number;
+      slide?: number;
+      at?: number;
+      bus?: AudioNode;
+      attack?: number;
+    } = {},
+  ): void {
     const c = this.ctx;
     if (!c) return;
     const t = opts.at ?? c.currentTime;
@@ -82,7 +95,18 @@ export class Synth {
   }
 
   /** Filtered noise burst (whoosh, thud, rattle, steam). */
-  burst(dur: number, opts: { freq?: number; q?: number; gain?: number; type?: BiquadFilterType; at?: number; bus?: AudioNode; sweep?: number } = {}): void {
+  burst(
+    dur: number,
+    opts: {
+      freq?: number;
+      q?: number;
+      gain?: number;
+      type?: BiquadFilterType;
+      at?: number;
+      bus?: AudioNode;
+      sweep?: number;
+    } = {},
+  ): void {
     const c = this.ctx;
     if (!c) return;
     const t = opts.at ?? c.currentTime;
@@ -91,7 +115,8 @@ export class Synth {
     const f = c.createBiquadFilter();
     f.type = opts.type ?? 'bandpass';
     f.frequency.setValueAtTime(opts.freq ?? 800, t);
-    if (opts.sweep) f.frequency.exponentialRampToValueAtTime(Math.max(40, (opts.freq ?? 800) * opts.sweep), t + dur);
+    if (opts.sweep)
+      f.frequency.exponentialRampToValueAtTime(Math.max(40, (opts.freq ?? 800) * opts.sweep), t + dur);
     f.Q.value = opts.q ?? 1;
     const g = c.createGain();
     g.gain.setValueAtTime(opts.gain ?? 0.3, t);

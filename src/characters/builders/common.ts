@@ -15,13 +15,22 @@ export interface CharacterParts {
 }
 
 /** Big friendly eyes: white, iris, pupil and a highlight. Positions are relative to the head kit. */
-export function eyes(head: MeshKit, x: number, y: number, z: number, r: number, iris = '#3b2a1a', tilt = 0): void {
+export function eyes(
+  head: MeshKit,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  iris = '#3b2a1a',
+  tilt = 0,
+): void {
   for (const s of [1, -1]) {
     head.sphere(r, '#ffffff', [x * s, y, z], [1, 1.12, 0.7], 12);
     head.sphere(r * 0.62, iris, [x * s, y - r * 0.05, z + r * 0.42], [1, 1.15, 0.6], 10);
     head.sphere(r * 0.36, '#111111', [x * s, y - r * 0.05, z + r * 0.62], [1, 1.1, 0.6], 8);
     head.sphere(r * 0.16, '#ffffff', [x * s + r * 0.18, y + r * 0.25, z + r * 0.78], [1, 1, 0.6], 6);
-    if (tilt) head.box(r * 1.4, r * 0.18, r * 0.2, '#2a2238', [x * s, y + r * 1.15, z + r * 0.2], [0, 0, tilt * s]);
+    if (tilt)
+      head.box(r * 1.4, r * 0.18, r * 0.2, '#2a2238', [x * s, y + r * 1.15, z + r * 0.2], [0, 0, tilt * s]);
   }
 }
 

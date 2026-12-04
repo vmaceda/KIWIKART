@@ -25,7 +25,7 @@ export class InputHub {
     o.brake = k.held('down') ? 1 : 0;
     o.drift = k.held('drift');
     let item = k.held('item');
-    o.aim = k.held('up') && k.held('item') ? 0 : 0;
+    o.aim = 0;
     if (pad.connected) {
       if (Math.abs(pad.steer) > 0.01 || pad.throttle || pad.brake) this.lastDevice = 'gamepad';
       if (Math.abs(pad.steer) > Math.abs(o.steer)) {
@@ -49,11 +49,12 @@ export class InputHub {
       item = item || t.item;
       if (t.aim) o.aim = t.aim;
     }
-    // Keyboard aim: hold up/down while using an item.
+    // Keyboard aim: hold down (brake) while releasing an item to throw it backward.
     if (!o.aim && item) o.aim = k.held('down') ? -1 : 0;
     this.itemPressed = item && !this.prevItem;
     this.prevItem = item;
-    o.item = this.itemPressed;
+    // Held state: the items module turns press / release into hold-behind and throw.
+    o.item = item;
     this.lookBack = k.held('lookBack');
     return o;
   }

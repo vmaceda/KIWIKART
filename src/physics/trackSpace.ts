@@ -34,7 +34,8 @@ export class TrackSpace {
     for (const f of t.features) {
       if (f.type !== 'jump') continue;
       const len = Math.round(TRACK.jump.rampLength / t.spacing);
-      for (let k = 0; k <= len; k++) this.ramp[(f.s + k) % t.n] = (k / len) * TRACK.jump.rampLength * TRACK.jump.launchSlope;
+      for (let k = 0; k <= len; k++)
+        this.ramp[(f.s + k) % t.n] = (k / len) * TRACK.jump.rampLength * TRACK.jump.launchSlope;
     }
     for (let i = 0; i < t.n; i++) {
       const key = this.key(Math.floor(t.px[i] / this.cell), Math.floor(t.pz[i] / this.cell));

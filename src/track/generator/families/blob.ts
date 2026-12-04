@@ -35,7 +35,10 @@ export const blob: FamilyFn = (rng) => {
   }
   const aspect = rng.range(1.0, 1.5);
   const R = 200;
-  const pts: Pt[] = angles.map((a, i) => ({ x: Math.cos(a) * radii[i] * R * aspect, z: Math.sin(a) * radii[i] * R }));
+  const pts: Pt[] = angles.map((a, i) => ({
+    x: Math.cos(a) * radii[i] * R * aspect,
+    z: Math.sin(a) * radii[i] * R,
+  }));
   const last = pts[pts.length - 1];
   const first = pts[0];
   const ctrl = [...pts, ...straightRun(last, first, 4)];

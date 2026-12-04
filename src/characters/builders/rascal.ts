@@ -23,5 +23,13 @@ export function buildRascal(): CharacterParts {
   eyes(head, 0.18, 0.08, 0.3, 0.11, '#1a1a1a', 0.25);
   // Cheeky grin.
   head.torus(0.12, 0.02, '#2a2238', [0.12, -0.16, 0.36], [0, 0, Math.PI + 0.3], Math.PI * 0.8);
-  return { body, head, extra, headPivot: [0, 1.0, 0.05], extraPivot: [0, 0.6, 0], scale: 0.95, extraMotion: 'flap' };
+  return {
+    body,
+    head,
+    extra,
+    headPivot: [0, 1.0, 0.05],
+    extraPivot: [0, 0.6, 0],
+    scale: 0.95,
+    extraMotion: 'flap',
+  };
 }

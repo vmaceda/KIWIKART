@@ -48,5 +48,8 @@ console.log(`Fallback: ${fallback} (${((fallback / count) * 100).toFixed(2)}%), 
 console.log(`Generation ms p50 ${pct(0.5)} p95 ${pct(0.95)} max ${pct(1)}`);
 console.log('Families:', families);
 console.log('Signatures:', sigs);
-console.log('Candidate rejection reasons:', Object.entries(reasons).sort((a, b) => b[1] - a[1]));
+console.log(
+  'Candidate rejection reasons:',
+  Object.entries(reasons).sort((a, b) => b[1] - a[1]),
+);
 if (failed > 0) process.exitCode = 1;

@@ -17,7 +17,16 @@ export interface TouchState {
 
 export class TouchControls {
   readonly el: HTMLDivElement;
-  state: TouchState = { active: false, steer: 0, analog: false, throttle: 0, brake: 0, drift: false, item: false, aim: 0 };
+  state: TouchState = {
+    active: false,
+    steer: 0,
+    analog: false,
+    throttle: 0,
+    brake: 0,
+    drift: false,
+    item: false,
+    aim: 0,
+  };
   private held = new Map<number, string>();
   private stickId = -1;
   private stickOrigin = { x: 0, y: 0 };
@@ -53,7 +62,8 @@ export class TouchControls {
     this.el.addEventListener('pointermove', (e) => this.move(e), opts);
     this.el.addEventListener('pointerup', (e) => this.up(e), opts);
     this.el.addEventListener('pointercancel', (e) => this.up(e), opts);
-    for (const t of ['touchstart', 'touchend', 'touchmove'] as const) this.el.addEventListener(t, (e) => e.preventDefault(), opts);
+    for (const t of ['touchstart', 'touchend', 'touchmove'] as const)
+      this.el.addEventListener(t, (e) => e.preventDefault(), opts);
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
@@ -129,6 +139,7 @@ export class TouchControls {
     this.state.brake = keys.has('brake') ? 1 : 0;
     this.state.drift = keys.has('drift');
     this.state.item = keys.has('item');
-    for (const b of this.el.querySelectorAll<HTMLElement>('[data-k]')) b.classList.toggle('on', keys.has(b.dataset.k!));
+    for (const b of this.el.querySelectorAll<HTMLElement>('[data-k]'))
+      b.classList.toggle('on', keys.has(b.dataset.k!));
   }
 }

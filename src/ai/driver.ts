@@ -96,7 +96,7 @@ export class AiDriver {
 
     // --- Mistakes: brief wobbles ---
     this.wobbleT -= dt;
-    if (this.wobbleT <= 0 && this.rng.chance((this.p.mistakeRate * (1.3 - this.skill) * dt) / 60 * 3)) {
+    if (this.wobbleT <= 0 && this.rng.chance(((this.p.mistakeRate * (1.3 - this.skill) * dt) / 60) * 3)) {
       this.wobbleT = this.rng.range(0.25, 0.6);
       this.wobble = this.rng.range(-0.5, 0.5);
     }
@@ -121,7 +121,8 @@ export class AiDriver {
     const R = t.lineRadius[look];
     const longCorner = R > AI.driftMinRadius && R < AI.driftMaxRadius;
     if (!k.drift.active) {
-      this.driftWant = longCorner && v > 14 && Math.abs(steer) > 0.45 && this.rng.chance(this.p.driftLove * dt * 4);
+      this.driftWant =
+        longCorner && v > 14 && Math.abs(steer) > 0.45 && this.rng.chance(this.p.driftLove * dt * 4);
     } else {
       // Release once the corner opens up or the steering wants the other way.
       const opp = Math.sign(desiredYaw) !== k.drift.dir && Math.abs(desiredYaw) > 0.05;

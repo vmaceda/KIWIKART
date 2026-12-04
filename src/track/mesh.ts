@@ -52,7 +52,11 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
   const kerbB = C(pal.kerbB);
   const n = t.n;
   const P = (i: number, lat: number, lift = 0) => {
-    const p = new THREE.Vector3(t.px[i] + t.tz[i] * lat, ts.height(i, 0, lat) + lift, t.pz[i] - t.tx[i] * lat);
+    const p = new THREE.Vector3(
+      t.px[i] + t.tz[i] * lat,
+      ts.height(i, 0, lat) + lift,
+      t.pz[i] - t.tx[i] * lat,
+    );
     return p;
   };
   const isBridge = (i: number) =>
@@ -67,9 +71,18 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
     const vergeCol = isBridge(i) ? C('#8d6e63') : verge;
     type St = (k: number) => number;
     const kw = kerb ? 0.9 : 0;
-    const L = (off: number): St => (k) => t.wL[k] + off;
-    const R = (off: number): St => (k) => -t.wR[k] - off;
-    const F = (v: number): St => () => v;
+    const L =
+      (off: number): St =>
+      (k) =>
+        t.wL[k] + off;
+    const R =
+      (off: number): St =>
+      (k) =>
+        -t.wR[k] - off;
+    const F =
+      (v: number): St =>
+      () =>
+        v;
     const roadCol = i % 40 < 20 ? road : road2;
     const strips: [St, St, THREE.Color, number][] = [
       [(k) => -t.bR[k], R(kw), vergeCol, 0],
@@ -82,7 +95,14 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       ...(kerb ? ([[L(0), L(kw), stripe ? kerbA : kerbB, 0.04]] as [St, St, THREE.Color, number][]) : []),
       [L(kw), (k) => t.bL[k], vergeCol, 0],
     ];
-    for (const [a, b, col, lift] of strips) rb.quad(P(i, a(i), lift + 0.02), P(j, a(j), lift + 0.02), P(i, b(i), lift + 0.02), P(j, b(j), lift + 0.02), col);
+    for (const [a, b, col, lift] of strips)
+      rb.quad(
+        P(i, a(i), lift + 0.02),
+        P(j, a(j), lift + 0.02),
+        P(i, b(i), lift + 0.02),
+        P(j, b(j), lift + 0.02),
+        col,
+      );
   }
   const roadMesh = new THREE.Mesh(rb.build(), sceneryVC());
   group.add(roadMesh);
@@ -104,7 +124,9 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       else sk.quad(c, d, a, b, skirtCol);
     }
   }
-  group.add(new THREE.Mesh(sk.build(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  group.add(
+    new THREE.Mesh(sk.build(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
+  );
 
   // --- Barriers: post-and-wire fences with hay bales on the outside of tight bends ---
   const rng = new Rng(t.decorSeed);
@@ -133,14 +155,23 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       }
     }
   }
-  group.add(new THREE.Mesh(wire.build(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  group.add(
+    new THREE.Mesh(wire.build(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })),
+  );
   const postGeo = new THREE.CylinderGeometry(0.07, 0.08, 1.1, 5);
   postGeo.translate(0, 0.55, 0);
-  const postMesh = new THREE.InstancedMesh(postGeo, new THREE.MeshLambertMaterial({ color: '#7b5e45' }), posts.length);
+  const postMesh = new THREE.InstancedMesh(
+    postGeo,
+    new THREE.MeshLambertMaterial({ color: '#7b5e45' }),
+    posts.length,
+  );
   const m4 = new THREE.Matrix4();
   posts.forEach((p, k) => postMesh.setMatrixAt(k, m4.makeTranslation(p.x, p.y, p.z)));
   group.add(postMesh);
-  const baleKit = new MeshKit().box(1.3, 0.9, 1.0, '#e8c766', [0, 0.45, 0]).box(1.32, 0.08, 1.02, '#c9a646', [0, 0.6, 0]).box(1.32, 0.08, 1.02, '#c9a646', [0, 0.3, 0]);
+  const baleKit = new MeshKit()
+    .box(1.3, 0.9, 1.0, '#e8c766', [0, 0.45, 0])
+    .box(1.32, 0.08, 1.02, '#c9a646', [0, 0.6, 0])
+    .box(1.32, 0.08, 1.02, '#c9a646', [0, 0.3, 0]);
   const baleMesh = new THREE.InstancedMesh(baleKit.build(), toonVC(), Math.max(1, bales.length));
   const q = new THREE.Quaternion();
   bales.forEach((b, k) => {
@@ -166,7 +197,14 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
     for (const ds of [-18, 18]) {
       const i = ts.wrap(c.upper + ds);
       const p = P(i, 0);
-      supports.box(t.wL[i] + t.wR[i] + 6, p.y, 2, '#a1998f', [p.x, p.y / 2 - 0.3, p.z], [0, ts.headingAt(i), 0]);
+      supports.box(
+        t.wL[i] + t.wR[i] + 6,
+        p.y,
+        2,
+        '#a1998f',
+        [p.x, p.y / 2 - 0.3, p.z],
+        [0, ts.headingAt(i), 0],
+      );
     }
   }
   // Start gantry: two posts and a red banner with a fern-green stripe.
@@ -186,7 +224,14 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       for (let k = -8; k < 8; k++) {
         const lat = (k + 0.5) * ((t.wL[i] + t.wR[i]) / 16) + (t.wL[i] - t.wR[i]) / 2;
         const p = P(ts.wrap(i + r), lat, 0.035);
-        supports.box((t.wL[i] + t.wR[i]) / 16, 0.02, 1, (k + r) % 2 ? '#ffffff' : '#222222', [p.x, p.y, p.z], [0, h, 0]);
+        supports.box(
+          (t.wL[i] + t.wR[i]) / 16,
+          0.02,
+          1,
+          (k + r) % 2 ? '#ffffff' : '#222222',
+          [p.x, p.y, p.z],
+          [0, h, 0],
+        );
       }
   }
   // Jump ramps (kickers) and boost pads.
@@ -199,16 +244,31 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       const w = t.wL[i] + t.wR[i] - 1;
       const mid = P(ts.wrap(i + Math.round(len / 2)), (t.wL[i] - t.wR[i]) / 2);
       const pitch = -Math.atan(0.17);
-      supports.add(new THREE.BoxGeometry(w, 0.2, len).rotateX(pitch), '#ff8f00', [mid.x, mid.y + hgt / 2, mid.z], [0, h, 0]);
+      supports.add(
+        new THREE.BoxGeometry(w, 0.2, len).rotateX(pitch),
+        '#ff8f00',
+        [mid.x, mid.y + hgt / 2, mid.z],
+        [0, h, 0],
+      );
       for (let st = -2; st <= 2; st++)
-        supports.add(new THREE.BoxGeometry(w * 0.9, 0.05, 0.5).translate(0, 0.12, st * 1.2).rotateX(pitch), '#212121', [mid.x, mid.y + hgt / 2, mid.z], [0, h, 0]);
+        supports.add(
+          new THREE.BoxGeometry(w * 0.9, 0.05, 0.5).translate(0, 0.12, st * 1.2).rotateX(pitch),
+          '#212121',
+          [mid.x, mid.y + hgt / 2, mid.z],
+          [0, h, 0],
+        );
     }
     if (f.type === 'boostPad') {
       const i = f.s;
       const h = ts.headingAt(i);
       for (let c = 0; c < 3; c++) {
         const p = P(ts.wrap(i + c * 2), f.lateral, 0.04);
-        supports.add(new THREE.ConeGeometry(1.4, 1.6, 3).rotateX(Math.PI / 2).scale(1, 0.05, 1), '#ffb300', [p.x, p.y, p.z], [0, h, 0]);
+        supports.add(
+          new THREE.ConeGeometry(1.4, 1.6, 3).rotateX(Math.PI / 2).scale(1, 0.05, 1),
+          '#ffb300',
+          [p.x, p.y, p.z],
+          [0, h, 0],
+        );
       }
       const p = P(ts.wrap(i + 2), f.lateral, 0.03);
       supports.box(3.4, 0.02, f.len, '#4fc3f7', [p.x, p.y, p.z], [0, h, 0]);
@@ -356,7 +416,10 @@ function buildTerrain(t: TrackData, ts: TrackSpace, near: string, far: string) {
     pos.setY(v, heights[k]);
     const f = smoothstep(10, 160, Math.min(400, dist[k]));
     const jitter = (Math.sin(x * 0.31) * Math.cos(z * 0.27) + 1) * 0.04;
-    tmp.copy(cNear).lerp(cFar, f).offsetHSL(0, 0, jitter - 0.04);
+    tmp
+      .copy(cNear)
+      .lerp(cFar, f)
+      .offsetHSL(0, 0, jitter - 0.04);
     col[v * 3] = tmp.r;
     col[v * 3 + 1] = tmp.g;
     col[v * 3 + 2] = tmp.b;

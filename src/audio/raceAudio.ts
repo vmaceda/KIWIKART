@@ -61,9 +61,21 @@ export class RaceAudio {
       const dz = k.st.z - p.st.z;
       const pan = Math.max(-1, Math.min(1, ((dx * right.x + dz * right.z) / Math.max(1, d)) * -1));
       const vol = Math.max(0, 1 - d / 60);
-      this.ai[i].update(Math.max(0, k.st.speed) / k.stats.topSpeed, k.input.throttle, !k.st.grounded, vol, pan);
+      this.ai[i].update(
+        Math.max(0, k.st.speed) / k.stats.topSpeed,
+        k.input.throttle,
+        !k.st.grounded,
+        vol,
+        pan,
+      );
     });
-    if (p.place < this.lastPlace && p.place > 0 && sim.phase === 'racing' && CHARACTERS[p.character].id === 'hunta') sfx.bark();
+    if (
+      p.place < this.lastPlace &&
+      p.place > 0 &&
+      sim.phase === 'racing' &&
+      CHARACTERS[p.character].id === 'hunta'
+    )
+      sfx.bark();
     this.lastPlace = p.place;
   }
 

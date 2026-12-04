@@ -15,5 +15,13 @@ export function buildKora(): CharacterParts {
   head.cone(0.07, 0.22, '#2b2b2b', [0, -0.04, 0.47], [Math.PI / 2, 0, 0]);
   eyes(head, 0.16, 0.08, 0.32, 0.11);
   cheeks(head, 0.24, -0.08, 0.32, 0.06);
-  return { body, head, extra, headPivot: [0, 1.0, 0.05], extraPivot: [0, 0.55, 0], scale: 0.92, extraMotion: 'flap' };
+  return {
+    body,
+    head,
+    extra,
+    headPivot: [0, 1.0, 0.05],
+    extraPivot: [0, 0.55, 0],
+    scale: 0.92,
+    extraMotion: 'flap',
+  };
 }

@@ -20,7 +20,15 @@ export interface KartInput {
   aim: number;
 }
 
-export const emptyInput = (): KartInput => ({ throttle: 0, brake: 0, steer: 0, analog: false, drift: false, item: false, aim: 0 });
+export const emptyInput = (): KartInput => ({
+  throttle: 0,
+  brake: 0,
+  steer: 0,
+  analog: false,
+  drift: false,
+  item: false,
+  aim: 0,
+});
 
 export interface KartStats {
   topSpeed: number;
@@ -155,7 +163,13 @@ export function topSpeedOf(k: KartState, stats: KartStats): number {
 }
 
 /** Advance one fixed step. */
-export function stepKart(k: KartState, input: KartInput, stats: KartStats, track: TrackSpace, dt: number): StepEvents {
+export function stepKart(
+  k: KartState,
+  input: KartInput,
+  stats: KartStats,
+  track: TrackSpace,
+  dt: number,
+): StepEvents {
   const ev: StepEvents = {};
   k.prevX = k.x;
   k.prevY = k.y;
@@ -179,7 +193,10 @@ export function stepKart(k: KartState, input: KartInput, stats: KartStats, track
   } else {
     const lock = 1 - (1 - S.digitalLockAtTop) * speedShare;
     const target = steerIn * lock;
-    const rate = Math.abs(target) < Math.abs(k.steer) || Math.sign(target) !== Math.sign(k.steer) ? S.returnRate : S.rampRate;
+    const rate =
+      Math.abs(target) < Math.abs(k.steer) || Math.sign(target) !== Math.sign(k.steer)
+        ? S.returnRate
+        : S.rampRate;
     k.steer = approach(k.steer, target, rate * dt);
   }
 
@@ -257,7 +274,9 @@ export function stepKart(k: KartState, input: KartInput, stats: KartStats, track
   k.heading = wrapAngle(k.heading + yawRate * dt);
   // Travel direction follows the nose by grip.
   const gripRate = KART.gripRate * grip * (k.drift.active ? 1.6 : 1);
-  k.velHeading = wrapAngle(k.velHeading + wrapAngle(k.heading - k.velHeading) * (1 - Math.exp(-gripRate * dt)));
+  k.velHeading = wrapAngle(
+    k.velHeading + wrapAngle(k.heading - k.velHeading) * (1 - Math.exp(-gripRate * dt)),
+  );
   // Visual slip.
   const slipTarget = k.drift.active ? k.drift.dir * D.bodySlip : 0;
   k.slip += (slipTarget - k.slip) * (1 - Math.exp(-10 * dt));
@@ -274,7 +293,9 @@ export function stepKart(k: KartState, input: KartInput, stats: KartStats, track
     if (k.speed > 0.5) k.speed = Math.max(0, k.speed - KART.brakeDecel * brake * dt);
     else k.speed = approach(k.speed, -KART.reverseTopSpeed, (KART.reverseTopSpeed / 1.5) * dt);
   } else if (throttle > 0) {
-    if (k.speed < top) k.speed += ((top - k.speed) / stats.accelTau) * throttle * dt + (k.speed < 0 ? KART.brakeDecel * dt : 0);
+    if (k.speed < top)
+      k.speed +=
+        ((top - k.speed) / stats.accelTau) * throttle * dt + (k.speed < 0 ? KART.brakeDecel * dt : 0);
     else k.speed = approach(k.speed, top, Math.max(KART.coastDecel, (k.speed - top) * 1.8) * dt);
   } else {
     k.speed = approach(k.speed, 0, KART.coastDecel * dt);
@@ -324,7 +345,9 @@ export function stepKart(k: KartState, input: KartInput, stats: KartStats, track
         const along = Math.sign(dirX * tx + dirZ * tz) || 1;
         const tangentHeading = Math.atan2(tx * along, tz * along) + (k.speed < 0 ? Math.PI : 0);
         k.velHeading = wrapAngle(tangentHeading);
-        k.heading = wrapAngle(k.heading + wrapAngle(tangentHeading - k.heading) * W.alignRate * Math.min(1, intoWall * 4));
+        k.heading = wrapAngle(
+          k.heading + wrapAngle(tangentHeading - k.heading) * W.alignRate * Math.min(1, intoWall * 4),
+        );
         k.speed *= 1 - W.slideLoss * intoWall;
         k.wallHit = intoWall * Math.abs(k.speed);
       } else {

@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { computeFrames, densePolyline, polylineLength, resampleClosed } from '../../src/track/spline';
 
 describe('spline pipeline', () => {
-  const circle = Array.from({ length: 16 }, (_, i) => ({ x: Math.cos((i / 16) * Math.PI * 2) * 100, z: Math.sin((i / 16) * Math.PI * 2) * 100 }));
+  const circle = Array.from({ length: 16 }, (_, i) => ({
+    x: Math.cos((i / 16) * Math.PI * 2) * 100,
+    z: Math.sin((i / 16) * Math.PI * 2) * 100,
+  }));
   it('closed Catmull-Rom through a circle has the right length', () => {
     const len = polylineLength(densePolyline(circle, 32));
     expect(len).toBeGreaterThan(2 * Math.PI * 100 * 0.995);

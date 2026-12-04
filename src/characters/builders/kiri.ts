@@ -10,7 +10,13 @@ export function buildKiri(): CharacterParts {
   // Fluffy tufts.
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2;
-    body.sphere(0.16, dark, [Math.cos(a) * 0.5, 0.5 + Math.sin(a * 2) * 0.08, Math.sin(a) * 0.5 - 0.05], [1, 0.8, 1], 6);
+    body.sphere(
+      0.16,
+      dark,
+      [Math.cos(a) * 0.5, 0.5 + Math.sin(a * 2) * 0.08, Math.sin(a) * 0.5 - 0.05],
+      [1, 0.8, 1],
+      6,
+    );
   }
   // Gumboots.
   for (const s of [1, -1]) {

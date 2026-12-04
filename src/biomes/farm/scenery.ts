@@ -24,7 +24,8 @@ function woolshed(k: MeshKit, x: number, y: number, z: number, r: number): void 
   };
   // Raised timber shed on piles, red corrugated roof, ramp for the sheep.
   k.box(14, 4.2, 9, '#c9b28a', at(0, 3.1, 0), [0, r, 0]);
-  for (let i = -6; i <= 6; i += 3) for (const s of [-1, 1]) k.box(0.4, 1.2, 0.4, '#6d5a45', at(i, 0.6, s * 4), [0, r, 0]);
+  for (let i = -6; i <= 6; i += 3)
+    for (const s of [-1, 1]) k.box(0.4, 1.2, 0.4, '#6d5a45', at(i, 0.6, s * 4), [0, r, 0]);
   k.box(15.4, 0.3, 6.2, '#c62828', at(0, 6.3, 2.4), [0.55, r, 0]);
   k.box(15.4, 0.3, 6.2, '#c62828', at(0, 6.3, -2.4), [-0.55, r, 0]);
   for (let i = -6; i <= 6; i += 2) k.box(0.5, 2, 0.1, '#8d6e4a', at(i, 3, 4.55), [0, r, 0]);
@@ -46,14 +47,28 @@ function windmill(k: MeshKit, x: number, y: number, z: number, r: number): void 
   k.sphere(0.35, '#eeeeee', [hubX, y + 12.4, hubZ]);
   for (let b = 0; b < 12; b++) {
     const a = (b / 12) * Math.PI * 2;
-    k.box(0.35, 2.4, 0.05, '#e0e0e0', [hubX + Math.cos(a) * 1.4 * Math.cos(r), y + 12.4 + Math.sin(a) * 1.4, hubZ - Math.cos(a) * 1.4 * Math.sin(r)], [0, r, a - Math.PI / 2]);
+    k.box(
+      0.35,
+      2.4,
+      0.05,
+      '#e0e0e0',
+      [
+        hubX + Math.cos(a) * 1.4 * Math.cos(r),
+        y + 12.4 + Math.sin(a) * 1.4,
+        hubZ - Math.cos(a) * 1.4 * Math.sin(r),
+      ],
+      [0, r, a - Math.PI / 2],
+    );
   }
   k.box(0.1, 0.8, 2.6, '#e53935', [x - Math.sin(r) * 1.4, y + 12.4, z - Math.cos(r) * 1.4], [0, r, 0]);
   k.cyl(1.6, 1.6, 1.4, '#78909c', [x + 3, y + 0.7, z + 1], [0, 0, 0], 12);
 }
 
 function cornerDairy(k: MeshKit, x: number, y: number, z: number, r: number): void {
-  const off = (px: number, pz: number): [number, number] => [x + px * Math.cos(r) + pz * Math.sin(r), z - px * Math.sin(r) + pz * Math.cos(r)];
+  const off = (px: number, pz: number): [number, number] => [
+    x + px * Math.cos(r) + pz * Math.sin(r),
+    z - px * Math.sin(r) + pz * Math.cos(r),
+  ];
   const [ax, az] = off(0, 0);
   k.box(9, 4, 7, '#f5f0e1', [ax, y + 2, az], [0, r, 0]);
   k.box(9.6, 0.4, 7.6, '#1565c0', [ax, y + 4.2, az], [0, r, 0]);
@@ -69,7 +84,10 @@ function cornerDairy(k: MeshKit, x: number, y: number, z: number, r: number): vo
 }
 
 function hayBarn(k: MeshKit, x: number, y: number, z: number, r: number): void {
-  const off = (px: number, pz: number): [number, number] => [x + px * Math.cos(r) + pz * Math.sin(r), z - px * Math.sin(r) + pz * Math.cos(r)];
+  const off = (px: number, pz: number): [number, number] => [
+    x + px * Math.cos(r) + pz * Math.sin(r),
+    z - px * Math.sin(r) + pz * Math.cos(r),
+  ];
   for (const px of [-6, 0, 6])
     for (const pz of [-3.5, 3.5]) {
       const [a, b] = off(px, pz);
@@ -90,7 +108,11 @@ function waterTank(k: MeshKit, x: number, y: number, z: number): void {
   for (let h = 0.4; h < 3; h += 0.5) k.torus(2.22, 0.04, '#b0bec5', [x, y + h, z], [Math.PI / 2, 0, 0]);
 }
 
-export function buildFarmScenery(t: TrackData, ts: TrackSpace, height: (x: number, z: number) => number): THREE.Group {
+export function buildFarmScenery(
+  t: TrackData,
+  ts: TrackSpace,
+  height: (x: number, z: number) => number,
+): THREE.Group {
   const group = new THREE.Group();
   const rng = new Rng(`${t.decorSeed}|farm`);
   const k = new MeshKit();
@@ -119,8 +141,18 @@ export function buildFarmScenery(t: TrackData, ts: TrackSpace, height: (x: numbe
       const side = 1;
       const p = ts.pointAt(i, side * (t.bL[i] + 0.8));
       k.cyl(0.06, 0.06, 2.4, '#9e9e9e', [p.x, p.y + 1.2, p.z]);
-      k.add(new THREE.CircleGeometry(0.7, 3).rotateZ(-Math.PI / 2), '#d32f2f', [p.x, p.y + 2.6, p.z], [0, ts.headingAt(i) + (dir > 0 ? Math.PI : 0), 0]);
-      k.add(new THREE.CircleGeometry(0.5, 3).rotateZ(-Math.PI / 2), '#ffffff', [p.x, p.y + 2.6, p.z], [0, ts.headingAt(i) + (dir > 0 ? Math.PI : 0) + 0.01, 0]);
+      k.add(
+        new THREE.CircleGeometry(0.7, 3).rotateZ(-Math.PI / 2),
+        '#d32f2f',
+        [p.x, p.y + 2.6, p.z],
+        [0, ts.headingAt(i) + (dir > 0 ? Math.PI : 0), 0],
+      );
+      k.add(
+        new THREE.CircleGeometry(0.5, 3).rotateZ(-Math.PI / 2),
+        '#ffffff',
+        [p.x, p.y + 2.6, p.z],
+        [0, ts.headingAt(i) + (dir > 0 ? Math.PI : 0) + 0.01, 0],
+      );
     }
     // Creek under the bridge, crossing at right angles.
     const c = ts.pointAt(f.s, 0);
@@ -132,7 +164,8 @@ export function buildFarmScenery(t: TrackData, ts: TrackSpace, height: (x: numbe
   const grid = sampleGrid({ n: t.n, x: t.px, z: t.pz }, 16);
   const tt = { n: t.n, x: t.px, z: t.pz, bL: t.bL, bR: t.bR };
   const clear = (x: number, z: number, r: number) =>
-    footprintClear(tt, grid, x, z, r, 2) && !t.landmarks.some((l) => Math.hypot(l.x - x, l.z - z) < l.radius + r + 2);
+    footprintClear(tt, grid, x, z, r, 2) &&
+    !t.landmarks.some((l) => Math.hypot(l.x - x, l.z - z) < l.radius + r + 2);
   const near = (x: number, z: number, r: number) => !footprintClear(tt, grid, x, z, r, 80);
   const spots = (count: number, r: number, onlyNear = true) => {
     const out: { x: number; z: number; y: number; s: number; rot: number }[] = [];
@@ -159,7 +192,10 @@ export function buildFarmScenery(t: TrackData, ts: TrackSpace, height: (x: numbe
     group.add(mesh);
   };
   // Shelter belts: rows of tall dark conifers along a few lines.
-  const belt = new MeshKit().cyl(0.4, 0.5, 2, '#5d4037', [0, 1, 0]).cone(2.6, 9, '#2e5e2e', [0, 6, 0], [0, 0, 0], 8).cone(2.1, 6, '#357a38', [0, 8.5, 0], [0, 0, 0], 8);
+  const belt = new MeshKit()
+    .cyl(0.4, 0.5, 2, '#5d4037', [0, 1, 0])
+    .cone(2.6, 9, '#2e5e2e', [0, 6, 0], [0, 0, 0], 8)
+    .cone(2.1, 6, '#357a38', [0, 8.5, 0], [0, 0, 0], 8);
   const beltList: { x: number; z: number; y: number; s: number; rot: number }[] = [];
   for (let b = 0; b < 5; b++) {
     const start = spots(1, 3, false)[0];
@@ -177,12 +213,22 @@ export function buildFarmScenery(t: TrackData, ts: TrackSpace, height: (x: numbe
   const cabbage = new MeshKit().cyl(0.15, 0.22, 4, '#8d7b68', [0, 2, 0]);
   for (let s = 0; s < 9; s++) {
     const a = (s / 9) * Math.PI * 2;
-    cabbage.cone(0.12, 1.6, '#6a8f3a', [Math.cos(a) * 0.4, 4.3, Math.sin(a) * 0.4], [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9], 4);
+    cabbage.cone(
+      0.12,
+      1.6,
+      '#6a8f3a',
+      [Math.cos(a) * 0.4, 4.3, Math.sin(a) * 0.4],
+      [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9],
+      4,
+    );
   }
   cabbage.sphere(0.35, '#7fa24a', [0, 4.2, 0]);
   inst(cabbage, spots(40, 1.5));
   // Round paddock trees.
-  const round = new MeshKit().cyl(0.3, 0.4, 2.4, '#6d4c41', [0, 1.2, 0]).sphere(2.2, '#4f8f3a', [0, 3.8, 0], [1, 0.85, 1], 10).sphere(1.4, '#5aa142', [0.9, 4.6, 0.4], [1, 1, 1], 8);
+  const round = new MeshKit()
+    .cyl(0.3, 0.4, 2.4, '#6d4c41', [0, 1.2, 0])
+    .sphere(2.2, '#4f8f3a', [0, 3.8, 0], [1, 0.85, 1], 10)
+    .sphere(1.4, '#5aa142', [0.9, 4.6, 0.4], [1, 1, 1], 8);
   inst(round, spots(60, 2.5));
   // Far trees fill the horizon cheaply.
   inst(round, spots(80, 2.5, false));
@@ -199,12 +245,15 @@ export function buildFarmScenery(t: TrackData, ts: TrackSpace, height: (x: numbe
     for (let j = 0; j < rng.int(5, 9); j++) {
       const x = c.x + rng.range(-8, 8);
       const z = c.z + rng.range(-8, 8);
-      if (clear(x, z, 1)) flock.push({ x, z, y: height(x, z), s: rng.range(0.85, 1.1), rot: rng.range(0, 6.28) });
+      if (clear(x, z, 1))
+        flock.push({ x, z, y: height(x, z), s: rng.range(0.85, 1.1), rot: rng.range(0, 6.28) });
     }
   }
   inst(sheep, flock);
   // Round hay bales dotted about.
-  const roll = new MeshKit().cyl(0.9, 0.9, 1.2, '#e2c15b', [0, 0.9, 0], [0, 0, Math.PI / 2], 12).torus(0.6, 0.05, '#c9a646', [0.61, 0.9, 0], [0, Math.PI / 2, 0]);
+  const roll = new MeshKit()
+    .cyl(0.9, 0.9, 1.2, '#e2c15b', [0, 0.9, 0], [0, 0, Math.PI / 2], 12)
+    .torus(0.6, 0.05, '#c9a646', [0.61, 0.9, 0], [0, Math.PI / 2, 0]);
   inst(roll, spots(25, 1.5));
   return group;
 }

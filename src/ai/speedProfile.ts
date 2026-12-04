@@ -1,7 +1,12 @@
 /** Per-sample target speeds along the racing line for a given top speed and cornering grip. */
 import type { TrackData } from '../track/types';
 
-export function speedProfile(t: TrackData, topSpeed: number, lateralAccel: number, brakeDecel: number): Float32Array {
+export function speedProfile(
+  t: TrackData,
+  topSpeed: number,
+  lateralAccel: number,
+  brakeDecel: number,
+): Float32Array {
   const n = t.n;
   const v = new Float32Array(n);
   for (let i = 0; i < n; i++) v[i] = Math.min(topSpeed, Math.sqrt(lateralAccel * t.lineRadius[i]));

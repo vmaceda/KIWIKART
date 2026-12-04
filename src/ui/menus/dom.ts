@@ -1,5 +1,9 @@
 /** Small DOM helpers for menus. Buttons fire on pointerup (iOS can drop synthetic clicks) and Enter. */
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
+export function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string> = {},
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'class') el.className = v;
@@ -34,13 +38,21 @@ export function button(label: string, fn: () => void, cls = ''): HTMLButtonEleme
 }
 
 /** Segmented choice control. */
-export function choice<T extends string>(options: { value: T; label: string; disabled?: boolean; title?: string }[], value: T, onChange: (v: T) => void): HTMLDivElement {
+export function choice<T extends string>(
+  options: { value: T; label: string; disabled?: boolean; title?: string }[],
+  value: T,
+  onChange: (v: T) => void,
+): HTMLDivElement {
   const wrap = h('div', { class: 'choice', role: 'radiogroup' });
   const render = (v: T) => {
     for (const b of wrap.querySelectorAll('button')) b.classList.toggle('on', b.dataset.value === v);
   };
   for (const o of options) {
-    const b = h('button', { class: 'btn small', type: 'button', 'data-value': o.value, role: 'radio' }, o.label);
+    const b = h(
+      'button',
+      { class: 'btn small', type: 'button', 'data-value': o.value, role: 'radio' },
+      o.label,
+    );
     if (o.title) b.title = o.title;
     if (o.disabled) b.disabled = true;
     onTap(b, () => {

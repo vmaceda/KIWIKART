@@ -1,0 +1,443 @@
+/**
+ * Items in the sim: chilly-bin rows with a roulette, kiwifruit pickups, held items, and the Phase 4
+ * items (Flat White, Pav Splat, Gumboot, Homing Kererū, No. 8 Wire). Everything lives in track space
+ * and uses distance checks. Deterministic: randomness comes from the `items` stream only.
+ */
+import { ITEMS, ODDS, pickItem, type ItemId } from '../config/items';
+import { KART } from '../config/kart';
+import { Rng } from '../core/rng';
+import { boost } from '../physics/kartController';
+import type { Kart, RaceSim, SimModule } from '../race/raceSim';
+import { aiItemDecision } from './aiTactics';
+import type { BirdObj, Bin, BootObj, KartItemState, KiwiPickup, PavObj } from './types';
+
+export const ITEM_ORDER = Object.keys(ODDS) as ItemId[];
+export const itemIndex = (id: ItemId): number => ITEM_ORDER.indexOf(id);
+
+const TRAILABLE: ReadonlySet<ItemId> = new Set(['pavSplat', 'gumboot']);
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+export class ItemsModule implements SimModule {
+  readonly bins: Bin[] = [];
+  readonly kiwis: KiwiPickup[] = [];
+  readonly pavs: PavObj[] = [];
+  readonly boots: BootObj[] = [];
+  readonly birds: BirdObj[] = [];
+  readonly per: KartItemState[] = [];
+  /** Counts of items used, by id (telemetry for tests and tuning). */
+  readonly used: Partial<Record<ItemId, number>> = {};
+  private rng: Rng;
+  private nextId = 1;
+
+  constructor(private sim: RaceSim) {
+    this.rng = new Rng(`${sim.opts.seed}|items`);
+    const t = sim.track.t;
+    for (const f of t.features) {
+      if (f.type === 'itemRow')
+        for (const lat of f.data) this.bins.push({ s: f.s, lateral: lat, respawnT: 0, dodgy: false });
+      if (f.type === 'kiwiLine')
+        f.data.forEach((lat, c) =>
+          this.kiwis.push({
+            s: sim.track.wrap(f.s + Math.round((c * f.lateral) / t.spacing)),
+            lateral: lat,
+            respawnT: 0,
+            scatter: false,
+            life: 0,
+            dropper: -1,
+            noPickT: 0,
+          }),
+        );
+    }
+    for (let i = 0; i < sim.karts.length; i++)
+      this.per.push({
+        pending: null,
+        trailing: false,
+        prevBtn: false,
+        holdT: 0,
+        ai: { delay: 1, holdMax: 6 },
+      });
+  }
+
+  /** Distance in metres between kart k and a track-space point, plus the signed along-track gap (point minus kart). */
+  private sep(k: Kart, s: number, lateral: number): { d: number; ds: number } {
+    const ds = this.sim.track.delta(k.st.proj.s, s) * this.sim.track.sp;
+    const dl = lateral - k.st.proj.lateral;
+    return { d: Math.hypot(ds, dl), ds };
+  }
+
+  private active(k: Kart): boolean {
+    return k.rescueT <= 0 && !k.finished;
+  }
+
+  step(sim: RaceSim, dt: number): void {
+    if (sim.phase !== 'racing') return;
+    for (const k of sim.karts) {
+      if (k.shieldT > 0) k.shieldT = Math.max(0, k.shieldT - dt);
+      this.pickups(k, dt);
+      this.roulette(k, dt);
+      this.useItems(k, dt);
+    }
+    this.stepPickups(dt);
+    this.stepPavs(dt);
+    this.stepBoots(dt);
+    this.stepBirds(dt);
+  }
+
+  // --- Pickups ---------------------------------------------------------------------------------
+
+  private pickups(k: Kart, _dt: number): void {
+    if (!this.active(k) || !k.st.grounded) return;
+    for (const b of this.bins) {
+      if (b.respawnT > 0) continue;
+      if (this.sep(k, b.s, b.lateral).d > ITEMS.bin.radius) continue;
+      b.respawnT = ITEMS.bin.respawn;
+      this.sim.emit({ type: 'custom', name: 'bin', kart: k.index });
+      if (k.item === null && k.rouletteT <= 0) {
+        k.rouletteT = ITEMS.bin.roulette;
+        this.per[k.index].pending = pickItem(k.place, this.rng.next(), undefined, this.sim.karts.length);
+        this.sim.emit({ type: 'custom', name: 'roulette', kart: k.index });
+      }
+    }
+    for (const p of this.kiwis) {
+      if (p.respawnT > 0 || (p.dropper === k.index && p.noPickT > 0)) continue;
+      if (this.sep(k, p.s, p.lateral).d > ITEMS.kiwifruit.radius) continue;
+      if (p.scatter) p.life = 0;
+      p.respawnT = ITEMS.kiwifruit.respawn;
+      if (k.st.kiwifruit < KART.kiwifruit.max) k.st.kiwifruit++;
+      this.sim.emit({ type: 'custom', name: 'kiwi', kart: k.index, data: k.st.kiwifruit });
+    }
+  }
+
+  private stepPickups(dt: number): void {
+    for (const b of this.bins) if (b.respawnT > 0) b.respawnT -= dt;
+    for (let i = this.kiwis.length - 1; i >= 0; i--) {
+      const p = this.kiwis[i];
+      if (p.noPickT > 0) p.noPickT -= dt;
+      if (p.scatter) {
+        p.life -= dt;
+        if (p.life <= 0) this.kiwis.splice(i, 1);
+      } else if (p.respawnT > 0) p.respawnT -= dt;
+    }
+  }
+
+  private roulette(k: Kart, dt: number): void {
+    if (k.rouletteT <= 0) return;
+    k.rouletteT -= dt;
+    if (k.rouletteT > 0) return;
+    k.rouletteT = 0;
+    const st = this.per[k.index];
+    k.item = st.pending;
+    k.itemCount = 1;
+    st.pending = null;
+    st.holdT = 0;
+    st.ai.delay = this.rng.range(...ITEMS.ai.useDelay);
+    st.ai.holdMax = this.rng.range(...ITEMS.ai.holdMax);
+    if (k.item) this.sim.emit({ type: 'custom', name: 'itemGet', kart: k.index, data: itemIndex(k.item) });
+  }
+
+  /** Give a kart an item directly (tests, debug). */
+  give(k: Kart, id: ItemId): void {
+    k.item = id;
+    k.itemCount = 1;
+    k.rouletteT = 0;
+    this.per[k.index].holdT = 0;
+  }
+
+  // --- Using items -----------------------------------------------------------------------------
+
+  private useItems(k: Kart, dt: number): void {
+    const st = this.per[k.index];
+    if (!k.item || k.rouletteT > 0) {
+      st.trailing = false;
+      st.prevBtn = k.input.item;
+      return;
+    }
+    st.holdT += dt;
+    let press: boolean;
+    let release: boolean;
+    let aim = k.input.aim;
+    if (k.ai) {
+      const d = aiItemDecision(this.sim, this, k, st);
+      press = d.use && !st.trailing;
+      release = d.use && st.trailing;
+      if (d.trail && !st.trailing && TRAILABLE.has(k.item)) {
+        st.trailing = true;
+        this.sim.emit({ type: 'custom', name: 'trail', kart: k.index });
+      }
+      aim = d.aim;
+    } else {
+      press = k.input.item && !st.prevBtn;
+      release = !k.input.item && st.prevBtn;
+      st.prevBtn = k.input.item;
+    }
+    if (!this.active(k) || k.st.spinT > 0) return;
+    if (TRAILABLE.has(k.item)) {
+      if (press && !st.trailing && !k.ai) {
+        st.trailing = true;
+        this.sim.emit({ type: 'custom', name: 'trail', kart: k.index });
+        return;
+      }
+      if ((release && st.trailing) || (k.ai && press)) this.fire(k, aim);
+      return;
+    }
+    if (press) this.fire(k, aim);
+  }
+
+  /** Use the held item now. aim: -1 back, 0 default, 1 forward. */
+  fire(k: Kart, aim: number): void {
+    const id = k.item;
+    if (!id) return;
+    const st = this.per[k.index];
+    const tr = this.sim.track;
+    const s = k.st.proj.s;
+    switch (id) {
+      case 'flatWhite':
+        boost(k.st, ITEMS.flatWhite.boost, 2);
+        break;
+      case 'no8Wire':
+        k.shieldT = ITEMS.no8Wire.shield;
+        break;
+      case 'pavSplat': {
+        if (aim > 0) {
+          const P = ITEMS.pavSplat;
+          this.addPav({
+            s,
+            lateral: k.st.proj.lateral,
+            owner: k.index,
+            airT: P.lobTime,
+            vs: (P.lobAhead / P.lobTime + Math.max(0, k.st.speed)) / tr.sp,
+          });
+        } else
+          this.addPav({
+            s: tr.wrap(s - ITEMS.pavSplat.dropBehind / tr.sp),
+            lateral: k.st.proj.lateral,
+            owner: k.index,
+            airT: 0,
+            vs: 0,
+          });
+        break;
+      }
+      case 'gumboot': {
+        const dir: 1 | -1 = aim < 0 ? -1 : 1;
+        const rel = Math.max(-0.35, Math.min(0.35, wrapAngle(k.st.heading - tr.headingAt(k.st.proj.i))));
+        const vLat = dir > 0 ? ITEMS.gumboot.speed * Math.sin(rel) : 0;
+        const start = tr.wrap(s + (dir * 2.2) / tr.sp);
+        this.boots.push({
+          id: this.nextId++,
+          s: start,
+          lateral: k.st.proj.lateral,
+          vLat,
+          dir,
+          owner: k.index,
+          age: 0,
+          bounces: 0,
+        });
+        break;
+      }
+      case 'kereru': {
+        const target = this.targetAhead(k);
+        this.birds.push({
+          id: this.nextId++,
+          s: tr.wrap(s + 2 / tr.sp),
+          lateral: k.st.proj.lateral,
+          owner: k.index,
+          target: target ? target.index : -1,
+          age: 0,
+        });
+        break;
+      }
+      default:
+        break;
+    }
+    this.used[id] = (this.used[id] ?? 0) + 1;
+    this.sim.emit({ type: 'custom', name: 'itemUse', kart: k.index, data: itemIndex(id) });
+    k.itemCount--;
+    if (k.itemCount <= 0) {
+      k.item = null;
+      k.itemCount = 0;
+    }
+    st.trailing = false;
+    st.holdT = 0;
+  }
+
+  private addPav(p: Omit<PavObj, 'id' | 'age'>): void {
+    this.pavs.push({ ...p, id: this.nextId++, age: 0 });
+    while (this.pavs.length > ITEMS.pavSplat.max) this.pavs.shift();
+  }
+
+  /** The racer one place ahead (or null when leading). */
+  targetAhead(k: Kart): Kart | null {
+    let best: Kart | null = null;
+    for (const o of this.sim.karts) {
+      if (o === k || o.finished || o.dist <= k.dist) continue;
+      if (!best || o.dist < best.dist) best = o;
+    }
+    return best;
+  }
+
+  // --- Hits ------------------------------------------------------------------------------------
+
+  /** True if a held item blocked a hit arriving from behind (the item is used up). */
+  private blockedFromBehind(k: Kart, ds: number): boolean {
+    const st = this.per[k.index];
+    if (!st.trailing || !k.item || ds > 0 || ds < -ITEMS.trailBlockBehind) return false;
+    k.item = null;
+    k.itemCount = 0;
+    st.trailing = false;
+    this.sim.emit({ type: 'custom', name: 'blocked', kart: k.index });
+    return true;
+  }
+
+  /** Apply an item hit: spin-out, lose kiwifruit (scattered), drop a held item. */
+  hit(k: Kart, by: number, cause: string): boolean {
+    if (!this.sim.spinOut(k, by, cause)) return false;
+    const lose = Math.min(KART.kiwifruit.lostOnHit, k.st.kiwifruit);
+    k.st.kiwifruit -= lose;
+    for (let i = 0; i < lose; i++) {
+      const spread = ITEMS.kiwifruit.scatterSpread;
+      this.kiwis.push({
+        s: this.sim.track.wrap(k.st.proj.s + this.rng.range(-spread, spread * 2) / this.sim.track.sp),
+        lateral: k.st.proj.lateral + this.rng.range(-spread, spread),
+        respawnT: 0,
+        scatter: true,
+        life: ITEMS.kiwifruit.scatterLife,
+        dropper: k.index,
+        noPickT: 1,
+      });
+    }
+    if (lose > 0) this.sim.emit({ type: 'custom', name: 'kiwiLost', kart: k.index, data: lose });
+    if (this.per[k.index].trailing) {
+      k.item = null;
+      k.itemCount = 0;
+      this.per[k.index].trailing = false;
+    }
+    return true;
+  }
+
+  private stepPavs(dt: number): void {
+    const tr = this.sim.track;
+    for (let i = this.pavs.length - 1; i >= 0; i--) {
+      const p = this.pavs[i];
+      p.age += dt;
+      if (p.airT > 0) {
+        p.airT -= dt;
+        p.s = tr.wrap(p.s + p.vs * dt);
+        if (p.airT <= 0) this.sim.emit({ type: 'custom', name: 'pavLand', kart: p.owner });
+        continue;
+      }
+      for (const k of this.sim.karts) {
+        if (!this.active(k) || !k.st.grounded) continue;
+        if (k.index === p.owner && p.age < 0.6) continue;
+        const { d, ds } = this.sep(k, p.s, p.lateral);
+        if (d > ITEMS.pavSplat.radius) continue;
+        this.pavs.splice(i, 1);
+        if (!this.blockedFromBehind(k, ds)) this.hit(k, p.owner, 'pavSplat');
+        break;
+      }
+    }
+  }
+
+  private stepBoots(dt: number): void {
+    const tr = this.sim.track;
+    const G = ITEMS.gumboot;
+    for (let i = this.boots.length - 1; i >= 0; i--) {
+      const b = this.boots[i];
+      b.age += dt;
+      b.s = tr.wrap(b.s + (b.dir * G.speed * dt) / tr.sp);
+      b.lateral += b.vLat * dt;
+      const j = tr.wrap(Math.floor(b.s));
+      const wL = tr.t.wL[j] - 0.6;
+      const wR = tr.t.wR[j] - 0.6;
+      if (b.lateral > wL || b.lateral < -wR) {
+        b.lateral = Math.max(-wR, Math.min(wL, b.lateral));
+        b.vLat = -(b.vLat || (b.lateral > 0 ? 6 : -6));
+        b.bounces++;
+        this.sim.emit({ type: 'custom', name: 'bootBounce', kart: b.owner });
+      }
+      if (b.age > G.life || b.bounces > G.bounces) {
+        this.boots.splice(i, 1);
+        continue;
+      }
+      let gone = false;
+      for (const k of this.sim.karts) {
+        if (!this.active(k)) continue;
+        if (k.index === b.owner && b.age < G.armTime) continue;
+        const { d, ds } = this.sep(k, b.s, b.lateral);
+        if (d > G.radius) continue;
+        this.boots.splice(i, 1);
+        if (!this.blockedFromBehind(k, ds)) this.hit(k, b.owner, 'gumboot');
+        gone = true;
+        break;
+      }
+      if (gone) continue;
+      // Boots knock out pavs they run into.
+      for (let q = this.pavs.length - 1; q >= 0; q--) {
+        const p = this.pavs[q];
+        if (p.airT > 0) continue;
+        if (Math.abs(tr.delta(b.s, p.s) * tr.sp) < 1.2 && Math.abs(p.lateral - b.lateral) < 1.2) {
+          this.pavs.splice(q, 1);
+          this.boots.splice(i, 1);
+          break;
+        }
+      }
+    }
+  }
+
+  private stepBirds(dt: number): void {
+    const tr = this.sim.track;
+    const K = ITEMS.kereru;
+    for (let i = this.birds.length - 1; i >= 0; i--) {
+      const b = this.birds[i];
+      b.age += dt;
+      let t = b.target >= 0 ? this.sim.karts[b.target] : null;
+      if (t && (t.finished || t.rescueT > 0)) {
+        const owner = this.sim.karts[b.owner];
+        t = this.targetAheadOf(t, owner);
+        b.target = t ? t.index : -1;
+      }
+      if (b.age > K.life) {
+        this.birds.splice(i, 1);
+        continue;
+      }
+      b.s = tr.wrap(b.s + (K.speed * dt) / tr.sp);
+      if (t) {
+        const gap = tr.delta(b.s, t.st.proj.s) * tr.sp;
+        // Ease toward the target's lateral position, harder as it closes in.
+        const pull = 1 - Math.exp(-K.turn * dt * (gap < 25 ? 2 : 1));
+        b.lateral += (t.st.proj.lateral - b.lateral) * pull;
+        if (gap < 0) b.s = tr.wrap(t.st.proj.s); // never overshoot the target
+        if (gap < 1.5 && Math.abs(t.st.proj.lateral - b.lateral) < K.radius) {
+          this.birds.splice(i, 1);
+          if (!this.blockedFromBehind(t, -0.1)) this.hit(t, b.owner, 'kereru');
+        }
+      } else {
+        const j = tr.wrap(Math.floor(b.s));
+        b.lateral *= 1 - Math.min(1, dt);
+        if (Math.abs(b.lateral) > tr.t.wL[j] + 4) this.birds.splice(i, 1);
+      }
+    }
+  }
+
+  private targetAheadOf(t: Kart, owner: Kart): Kart | null {
+    let best: Kart | null = null;
+    for (const o of this.sim.karts) {
+      if (o === owner || o.finished || o.rescueT > 0 || o.dist <= owner.dist) continue;
+      if (!best || Math.abs(o.dist - t.dist) < Math.abs(best.dist - t.dist)) best = o;
+    }
+    return best;
+  }
+
+  /** True while a homing item is chasing this kart within warning range. */
+  incoming(k: Kart): boolean {
+    for (const b of this.birds) {
+      if (b.target !== k.index) continue;
+      const gap = this.sim.track.delta(b.s, k.st.proj.s) * this.sim.track.sp;
+      if (gap > 0 && gap < ITEMS.warnRange) return true;
+    }
+    return false;
+  }
+
+  isTrailing(k: Kart): boolean {
+    return this.per[k.index].trailing;
+  }
+}

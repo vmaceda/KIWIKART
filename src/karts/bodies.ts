@@ -1,7 +1,8 @@
 /** Kart bodies (cosmetic only). Farm Ute ships first; the rest arrive with Phase 7 unlocks. */
 import { MeshKit } from '../render/meshKit';
 
-export type KartBodyId = 'farmUte' | 'quadBike' | 'mower' | 'jetBoat' | 'tractor' | 'surfBuggy' | 'bachBox' | 'woolBale';
+export type KartBodyId =
+  'farmUte' | 'quadBike' | 'mower' | 'jetBoat' | 'tractor' | 'surfBuggy' | 'bachBox' | 'woolBale';
 
 export const KART_BODY_NAMES: Record<KartBodyId, string> = {
   farmUte: 'Farm Ute',

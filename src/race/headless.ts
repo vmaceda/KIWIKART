@@ -5,6 +5,8 @@ import { SIM_DT } from '../core/loop';
 import { emptyInput } from '../physics/kartController';
 import { generateTrack } from '../track/generator';
 import { RaceSim, type SimModule } from './raceSim';
+import { ItemsModule } from '../items/itemSystem';
+import { TrackFeaturesModule } from './trackFeatures';
 
 export interface HeadlessResult {
   seedCode: string;
@@ -17,17 +19,37 @@ export interface HeadlessResult {
   bestLap: number;
   simSeconds: number;
   events: Record<string, number>;
+  /** Items used by id (when items are on). */
+  itemsUsed: Record<string, number>;
+  hits: number;
 }
 
 export function runHeadless(
   seedCode: string,
   licence: LicenceId = 'restricted',
-  opts: { maxTime?: number; modules?: (sim: RaceSim) => SimModule[]; player?: CharacterId } = {},
+  opts: {
+    maxTime?: number;
+    modules?: (sim: RaceSim) => SimModule[];
+    player?: CharacterId;
+    items?: boolean;
+  } = {},
 ): HeadlessResult {
   const { track } = generateTrack(seedCode);
   const player = opts.player ?? 'kiri';
   const rivals = STARTERS.filter((c) => c !== player);
-  const sim = new RaceSim({ track, licence, player, rivals, laps: 3, pace: 'mild', autopilot: true, seed: seedCode });
+  const sim = new RaceSim({
+    track,
+    licence,
+    player,
+    rivals,
+    laps: 3,
+    pace: 'mild',
+    autopilot: true,
+    seed: seedCode,
+  });
+  sim.modules.push(new TrackFeaturesModule());
+  const items = opts.items === false ? null : new ItemsModule(sim);
+  if (items) sim.modules.push(items);
   if (opts.modules) sim.modules.push(...opts.modules(sim));
   const input = emptyInput();
   const maxTime = opts.maxTime ?? 260;
@@ -40,7 +62,8 @@ export function runHeadless(
       events[key] = (events[key] ?? 0) + 1;
     }
     if (sim.stepCount % 120 === 0)
-      for (const k of sim.karts) if (!Number.isFinite(k.st.x + k.st.y + k.st.z + k.st.speed + k.st.heading)) nan = true;
+      for (const k of sim.karts)
+        if (!Number.isFinite(k.st.x + k.st.y + k.st.z + k.st.speed + k.st.heading)) nan = true;
   }
   const times = sim.karts.filter((k) => k.finished).map((k) => k.finishTime);
   const laps = sim.karts.flatMap((k) => k.lapTimes);
@@ -55,5 +78,7 @@ export function runHeadless(
     bestLap: laps.length ? Math.min(...laps) : 0,
     simSeconds: sim.time,
     events,
+    itemsUsed: { ...(items?.used ?? {}) },
+    hits: sim.karts.reduce((a, k) => a + k.hits, 0),
   };
 }

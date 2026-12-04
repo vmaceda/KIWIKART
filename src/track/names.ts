@@ -49,7 +49,8 @@ const PLACE_TAILS = ['Flats', 'Rise', 'Gully', 'Corner', 'Hill', 'Valley', 'Bend
 export function trackName(rng: Rng, biome: BiomeId, biomeName: string, signature: SignatureId): string {
   const places = PLACES[biome] ?? PLACES.farm!;
   let place = rng.pick(places);
-  if (TE_REO_NAME_WORDS.includes(place as (typeof TE_REO_NAME_WORDS)[number])) place = `${place} ${rng.pick(PLACE_TAILS)}`;
+  if (TE_REO_NAME_WORDS.includes(place as (typeof TE_REO_NAME_WORDS)[number]))
+    place = `${place} ${rng.pick(PLACE_TAILS)}`;
   const pool = rng.chance(0.65) ? DESCRIPTORS[signature] : DESCRIPTORS.any;
   return `${biomeName}: ${place} ${rng.pick(pool)}`;
 }

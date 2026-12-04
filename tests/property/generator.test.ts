@@ -9,11 +9,32 @@ import { footprintClear } from '../../src/track/placement';
 
 const COUNT = Number(process.env.PROP_SEEDS ?? 120);
 const rng = new Rng('property');
-const codes = Array.from({ length: COUNT }, (_, i) => makeSeedCode('farm', LENGTH_ORDER[i % 3], () => rng.next()));
+const codes = Array.from({ length: COUNT }, (_, i) =>
+  makeSeedCode('farm', LENGTH_ORDER[i % 3], () => rng.next()),
+);
 
 function bytes(t: ReturnType<typeof generateTrack>['track']): string {
   const arrays = transferables(t).map((b) => Array.from(new Uint8Array(b)).join(','));
-  return JSON.stringify({ ...t, px: 0, py: 0, pz: 0, tx: 0, tz: 0, curvature: 0, bank: 0, wL: 0, wR: 0, bL: 0, bR: 0, surface: 0, lineOffset: 0, lineRadius: 0, minimap: 0 }) + arrays.join('|');
+  return (
+    JSON.stringify({
+      ...t,
+      px: 0,
+      py: 0,
+      pz: 0,
+      tx: 0,
+      tz: 0,
+      curvature: 0,
+      bank: 0,
+      wL: 0,
+      wR: 0,
+      bL: 0,
+      bR: 0,
+      surface: 0,
+      lineOffset: 0,
+      lineRadius: 0,
+      minimap: 0,
+    }) + arrays.join('|')
+  );
 }
 
 describe(`generator over ${COUNT} Farm Country seeds`, () => {
@@ -46,7 +67,8 @@ describe(`generator over ${COUNT} Farm Country seeds`, () => {
       const rows = t.features.filter((f) => f.type === 'itemRow');
       expect(rows.length).toBeGreaterThanOrEqual(2);
       for (const f of t.features.filter((f) => f.type === 'itemRow' || f.type === 'boostPad')) {
-        if (f.type === 'itemRow') expect(f.s * t.spacing).toBeGreaterThanOrEqual(TRACK.placement.itemRowFirst - 1);
+        if (f.type === 'itemRow')
+          expect(f.s * t.spacing).toBeGreaterThanOrEqual(TRACK.placement.itemRowFirst - 1);
         for (let ds = 0; ds <= 40; ds++) {
           const k = (f.s + ds) % t.n;
           expect(1 / Math.abs(t.curvature[k])).toBeGreaterThanOrEqual(TRACK.corner.tightMax);
@@ -59,7 +81,9 @@ describe(`generator over ${COUNT} Farm Country seeds`, () => {
     for (const { track: t } of tracks) {
       const grid = sampleGrid({ n: t.n, x: t.px, z: t.pz }, 16);
       for (const l of t.landmarks)
-        expect(footprintClear({ n: t.n, x: t.px, z: t.pz, bL: t.bL, bR: t.bR }, grid, l.x, l.z, l.radius, 1)).toBe(true);
+        expect(
+          footprintClear({ n: t.n, x: t.px, z: t.pz, bL: t.bL, bR: t.bR }, grid, l.x, l.z, l.radius, 1),
+        ).toBe(true);
     }
   });
 
@@ -71,7 +95,8 @@ describe(`generator over ${COUNT} Farm Country seeds`, () => {
   });
 
   it('produces byte-identical TrackData for identical seed codes', () => {
-    for (const c of codes.slice(0, 10)) expect(bytes(generateTrack(c).track)).toBe(bytes(generateTrack(c).track));
+    for (const c of codes.slice(0, 10))
+      expect(bytes(generateTrack(c).track)).toBe(bytes(generateTrack(c).track));
   });
 
   it('produces visibly varied outlines (several families and shape quotients)', () => {

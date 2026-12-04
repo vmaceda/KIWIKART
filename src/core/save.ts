@@ -68,7 +68,11 @@ export function migrate(raw: Record<string, unknown>): SaveData {
     d.version = v;
   }
   const base = structuredClone(DEFAULT_SAVE);
-  return { ...base, ...(d as Partial<SaveData>), settings: { ...base.settings, ...((d.settings as Partial<Settings>) ?? {}) } };
+  return {
+    ...base,
+    ...(d as Partial<SaveData>),
+    settings: { ...base.settings, ...((d.settings as Partial<Settings>) ?? {}) },
+  };
 }
 
 export function loadSave(): SaveData {

@@ -12,7 +12,7 @@ import { FixedLoop } from '../core/loop';
 import { uiRandom } from '../core/rng';
 import type { DebugOverlay } from '../debug/overlay';
 import type { InputHub } from '../input';
-import { emptyInput } from '../physics/kartController';
+import { emptyInput, placeKart } from '../physics/kartController';
 import { ChaseCamera } from '../render/camera';
 import { Effects, TIER_COLOURS } from '../render/effects';
 import { KartView } from '../render/kartView';
@@ -105,7 +105,10 @@ export class RaceSession {
       this.root.add(v.root);
     }
     this.root.add(this.effects.points);
-    this.extras = attachRaceExtras(this.sim, this.root, this.ctx);
+    this.extras = attachRaceExtras(this.sim, this.root, this.ctx, {
+      effects: this.effects,
+      kartPos: (i) => this.views[i].root.position,
+    });
     gfx.scene.add(this.root);
     this.camera = new ChaseCamera(gfx.camera, this.sim.track);
     this.camera.reducedMotion = this.ctx.settings.reducedMotion;
@@ -207,7 +210,12 @@ export class RaceSession {
           audio.turbo(e.tier);
           if (e.tier >= 3) hud.say(CALLOUTS[Math.floor(uiRandom() * CALLOUTS.length)]);
         }
-        for (let k = 0; k < 6; k++) this.effects.puff(view(e.kart).exhaust.getWorldPosition(new THREE.Vector3()), TIER_COLOURS[e.tier], 0.5);
+        for (let k = 0; k < 6; k++)
+          this.effects.puff(
+            view(e.kart).exhaust.getWorldPosition(new THREE.Vector3()),
+            TIER_COLOURS[e.tier],
+            0.5,
+          );
         break;
       case 'tierUp':
         if (e.kart === pi) audio.tier(e.tier);
@@ -239,7 +247,7 @@ export class RaceSession {
       case 'place':
         break;
       default:
-        this.extras?.onEvent(e);
+        break;
     }
     if (e.type === 'spin' || e.type === 'custom') this.extras?.onEvent(e);
   }
@@ -254,7 +262,17 @@ export class RaceSession {
       const v = this.views[i];
       v.root.visible = !(k.rescueT > 0 && k.rescueT < 0.6 * 1.5 && k.rescueT > 0.4 * 1.5) || true;
       const victory = k.finished && k.place <= 3;
-      v.update(k.st, alpha, dt, { lookBack: (k.isPlayer && this.ctx.input.lookBack) || this.extras?.lookBack(k) === true, victory, defeat: k.finished && k.place > 5 }, sim.track.t.bank[k.st.proj.i]);
+      v.update(
+        k.st,
+        alpha,
+        dt,
+        {
+          lookBack: (k.isPlayer && this.ctx.input.lookBack) || this.extras?.lookBack(k) === true,
+          victory,
+          defeat: k.finished && k.place > 5,
+        },
+        sim.track.t.bank[k.st.proj.i],
+      );
       if (k.rescueT > 0) this.rescueLift(k, v);
     }
     // Sparks and smoke.
@@ -269,15 +287,21 @@ export class RaceSession {
           this.effects.sparks(p, k.st.drift.tier);
           if (k.st.drift.tier === 0) this.effects.puff(p, '#bbbbbb', 0.4);
         }
-        if (k.st.boostT > 0) this.effects.puff(v.exhaust.getWorldPosition(new THREE.Vector3()), '#ff9f43', 0.45);
-        if (k.st.offroad && Math.abs(k.st.speed) > 6) this.effects.puff(v.sparkL.getWorldPosition(new THREE.Vector3()), '#8d6e4a', 0.6);
+        if (k.st.boostT > 0)
+          this.effects.puff(v.exhaust.getWorldPosition(new THREE.Vector3()), '#ff9f43', 0.45);
+        if (k.st.offroad && Math.abs(k.st.speed) > 6)
+          this.effects.puff(v.sparkL.getWorldPosition(new THREE.Vector3()), '#8d6e4a', 0.6);
       }
     }
     this.effects.update(dt);
     this.extras?.render(alpha, dt);
     this.camera.update(player.st, alpha, dt, player.stats.topSpeed);
     // Sun follows the camera so the shadowless toon lighting stays consistent.
-    gfx.sun.position.set(gfx.camera.position.x + 120, gfx.camera.position.y + 220, gfx.camera.position.z + 80);
+    gfx.sun.position.set(
+      gfx.camera.position.x + 120,
+      gfx.camera.position.y + 220,
+      gfx.camera.position.z + 80,
+    );
     gfx.sun.target.position.copy(gfx.camera.position);
     gfx.sun.target.updateMatrixWorld();
     gfx.renderer.render(gfx.scene, gfx.camera);
@@ -336,6 +360,14 @@ export class RaceSession {
       bestLap: sim.player.lapTimes.length ? Math.min(...sim.player.lapTimes) : 0,
       kiwifruit: sim.player.st.kiwifruit,
     };
+  }
+
+  /** Debug and screenshot helper: put the player at (s, lateral), facing along the road. */
+  debugPlace(s: number, lateral = 0): void {
+    const k = this.sim.player;
+    placeKart(k.st, this.sim.track, this.sim.track.wrap(Math.round(s)), lateral);
+    k.prevS = k.st.proj.s;
+    this.camera.snap();
   }
 
   dispose(): void {
