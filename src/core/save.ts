@@ -1,0 +1,90 @@
+/** Save data in localStorage with a schema version and migrations. */
+import type { CharacterId } from '../characters/registry';
+import type { LengthClass, LicenceId } from '../config/classes';
+import type { PaceMode } from '../config/ai';
+
+export const SAVE_VERSION = 1;
+const KEY = 'kiwikart.save';
+
+export interface Settings {
+  musicVolume: number;
+  sfxVolume: number;
+  muted: boolean;
+  steering: 'buttons' | 'joystick';
+  autoAccelerate: boolean;
+  steeringAssist: boolean;
+  reducedMotion: boolean;
+  captions: boolean;
+  pace: PaceMode;
+}
+
+export interface SaveData {
+  version: number;
+  settings: Settings;
+  lastDriver: CharacterId;
+  lastLicence: LicenceId;
+  lastLength: LengthClass;
+  kiwifruitBank: number;
+  favourites: { code: string; name: string }[];
+  bestTimes: Record<string, number>;
+  unlocked: string[];
+  racesRun: number;
+}
+
+export const DEFAULT_SAVE: SaveData = {
+  version: SAVE_VERSION,
+  settings: {
+    musicVolume: 0.6,
+    sfxVolume: 0.8,
+    muted: false,
+    steering: 'buttons',
+    autoAccelerate: false,
+    steeringAssist: false,
+    reducedMotion: false,
+    captions: true,
+    pace: 'mild',
+  },
+  lastDriver: 'kiri',
+  lastLicence: 'restricted',
+  lastLength: 'medium',
+  kiwifruitBank: 0,
+  favourites: [],
+  bestTimes: {},
+  unlocked: [],
+  racesRun: 0,
+};
+
+type Migration = (d: Record<string, unknown>) => Record<string, unknown>;
+/** migrations[n] upgrades version n to n + 1. */
+const MIGRATIONS: Record<number, Migration> = {};
+
+export function migrate(raw: Record<string, unknown>): SaveData {
+  let d = raw;
+  let v = typeof d.version === 'number' ? d.version : 0;
+  while (v < SAVE_VERSION) {
+    const m = MIGRATIONS[v];
+    d = m ? m(d) : { ...d };
+    v++;
+    d.version = v;
+  }
+  const base = structuredClone(DEFAULT_SAVE);
+  return { ...base, ...(d as Partial<SaveData>), settings: { ...base.settings, ...((d.settings as Partial<Settings>) ?? {}) } };
+}
+
+export function loadSave(): SaveData {
+  try {
+    const s = localStorage.getItem(KEY);
+    if (!s) return structuredClone(DEFAULT_SAVE);
+    return migrate(JSON.parse(s));
+  } catch {
+    return structuredClone(DEFAULT_SAVE);
+  }
+}
+
+export function writeSave(d: SaveData): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(d));
+  } catch {
+    /* storage full or blocked */
+  }
+}

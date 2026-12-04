@@ -1,0 +1,124 @@
+/**
+ * Visual kart: kart body + axles + driver (body, head, optional extra part) with rigid-part animation:
+ * idle bob, lean into turns, look back, boost squash and stretch, hit spin, drift sparks anchor.
+ */
+import * as THREE from 'three';
+import { buildCharacter } from '../characters/builders';
+import { CHARACTERS, type CharacterId } from '../characters/registry';
+import { buildAxle, buildFarmUte } from '../karts/bodies';
+import { outlineMaterial, toonVC } from './toonMaterials';
+import { lerp, wrapAngle } from '../core/mathx';
+import type { KartState } from '../physics/kartController';
+
+const geoCache = new Map<string, THREE.BufferGeometry>();
+function cached(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
+  let g = geoCache.get(key);
+  if (!g) geoCache.set(key, (g = make()));
+  return g;
+}
+
+export interface KartViewFlags {
+  lookBack: boolean;
+  victory: boolean;
+  defeat: boolean;
+}
+
+export class KartView {
+  readonly root = new THREE.Group();
+  private chassis = new THREE.Group();
+  private driver = new THREE.Group();
+  private head = new THREE.Group();
+  private extra: THREE.Group | null = null;
+  private front: THREE.Mesh;
+  private rear: THREE.Mesh;
+  private time = 0;
+  private wheelSpin = 0;
+  private motion: string | undefined;
+  /** Spark anchors (world-space positions of the rear wheels). */
+  readonly sparkL = new THREE.Object3D();
+  readonly sparkR = new THREE.Object3D();
+  readonly exhaust = new THREE.Object3D();
+
+  constructor(readonly character: CharacterId) {
+    const parts = buildCharacter(character);
+    const paint = CHARACTERS[character].colour;
+    const mat = toonVC();
+    const outline = outlineMaterial(0.03);
+    const bodyGeo = cached(`ute:${paint}`, () => buildFarmUte(paint).build());
+    const kartMesh = new THREE.Mesh(bodyGeo, mat);
+    this.front = new THREE.Mesh(cached('axleF', () => buildAxle(0.78, 0.3).build()), mat);
+    this.rear = new THREE.Mesh(cached('axleR', () => buildAxle(0.8, 0.36).build()), mat);
+    this.front.position.set(0, 0.3, 0.85);
+    this.rear.position.set(0, 0.36, -0.78);
+    this.chassis.add(kartMesh, this.front, this.rear);
+    const s = parts.scale;
+    const body = new THREE.Mesh(cached(`${character}:body`, () => parts.body.build()), mat);
+    const bodyOl = new THREE.Mesh(body.geometry, outline);
+    this.driver.add(body, bodyOl);
+    const head = new THREE.Mesh(cached(`${character}:head`, () => parts.head.build()), mat);
+    const headOl = new THREE.Mesh(head.geometry, outline);
+    this.head.add(head, headOl);
+    this.head.position.set(...parts.headPivot);
+    this.driver.add(this.head);
+    if (parts.extra) {
+      this.extra = new THREE.Group();
+      const ex = new THREE.Mesh(cached(`${character}:extra`, () => parts.extra!.build()), mat);
+      this.extra.add(ex);
+      this.extra.position.set(...(parts.extraPivot ?? [0, 0.5, 0]));
+      this.motion = parts.extraMotion;
+      this.driver.add(this.extra);
+    }
+    this.driver.scale.setScalar(s * 0.95);
+    this.driver.position.set(0, 0.55, -0.12);
+    this.chassis.add(this.driver);
+    this.sparkL.position.set(0.8, 0.05, -0.95);
+    this.sparkR.position.set(-0.8, 0.05, -0.95);
+    this.exhaust.position.set(0.55, 1.15, -0.45);
+    this.chassis.add(this.sparkL, this.sparkR, this.exhaust);
+    this.root.add(this.chassis);
+  }
+
+  /** Interpolated pose plus animation. */
+  update(k: KartState, alpha: number, dt: number, flags: KartViewFlags, bank: number): void {
+    this.time += dt;
+    const x = lerp(k.prevX, k.x, alpha);
+    const y = lerp(k.prevY, k.y, alpha);
+    const z = lerp(k.prevZ, k.z, alpha);
+    const h = k.prevHeading + wrapAngle(k.heading - k.prevHeading) * alpha;
+    const slip = k.prevSlip + wrapAngle(k.slip - k.prevSlip) * alpha;
+    this.root.position.set(x, y, z);
+    this.root.rotation.set(0, h + slip, 0);
+    // Body roll from bank and steering lean; pitch on jumps.
+    const lean = -k.steer * Math.min(1, Math.abs(k.speed) / 12) * 0.08;
+    this.chassis.rotation.z = lerp(this.chassis.rotation.z, lean + bank * 0.8, Math.min(1, dt * 10));
+    this.chassis.rotation.x = lerp(this.chassis.rotation.x, k.grounded ? 0 : -Math.max(-0.3, Math.min(0.3, k.vy * 0.04)), Math.min(1, dt * 8));
+    this.wheelSpin += (k.speed / 0.33) * dt;
+    this.front.rotation.x = this.wheelSpin;
+    this.rear.rotation.x = this.wheelSpin;
+    this.front.rotation.y = k.steer * 0.45;
+    // Driver: idle bob, lean into turns, boost squash & stretch.
+    const bob = Math.sin(this.time * (k.speed > 1 ? 14 : 3)) * (k.speed > 1 ? 0.015 : 0.03);
+    this.driver.position.y = 0.55 + bob;
+    this.driver.rotation.z = lerp(this.driver.rotation.z, -k.steer * 0.22 + (k.drift.active ? -k.drift.dir * 0.15 : 0), Math.min(1, dt * 8));
+    const stretch = k.boostT > 0 ? 1 + Math.sin(this.time * 30) * 0.04 + 0.06 : 1;
+    this.driver.scale.y = lerp(this.driver.scale.y, this.driver.scale.x * stretch, Math.min(1, dt * 12));
+    // Head: look back when an item is incoming, spin when hit, cheer on victory.
+    let headYaw = flags.lookBack ? 2.2 : -k.steer * 0.35;
+    let headPitch = 0;
+    if (k.spinT > 0) headYaw = Math.sin(this.time * 18) * 0.5;
+    if (flags.victory) headPitch = -0.25 + Math.sin(this.time * 8) * 0.12;
+    if (flags.defeat) headPitch = 0.3;
+    this.head.rotation.y = lerp(this.head.rotation.y, headYaw, Math.min(1, dt * 9));
+    this.head.rotation.x = lerp(this.head.rotation.x, headPitch, Math.min(1, dt * 6));
+    if (flags.victory) this.driver.position.y += Math.abs(Math.sin(this.time * 6)) * 0.25;
+    if (this.extra) {
+      const t = this.time;
+      if (this.motion === 'flick') this.extra.rotation.y = Math.sin(t * 9) * 0.35 + Math.sin(t * 23) * 0.1;
+      else if (this.motion === 'flap') {
+        const open = k.boostT > 0 ? 0.9 : 0.05 + Math.sin(t * 4) * 0.05;
+        this.extra.rotation.z = lerp(this.extra.rotation.z, open, Math.min(1, dt * 10));
+        this.extra.scale.x = 1 + this.extra.rotation.z * 0.6;
+      } else if (this.motion === 'wag') this.extra.rotation.z = Math.sin(t * 7) * 0.12 + (k.speed > 10 ? 0.25 : 0);
+    }
+  }
+}

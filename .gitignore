@@ -1,0 +1,8 @@
+node_modules
+dist
+reference/
+dev/shots/
+dev/gallery/
+*.log
+.DS_Store
+dev/logs/

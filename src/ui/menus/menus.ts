@@ -1,0 +1,299 @@
+/**
+ * Menu screens: title, driver select, quick race setup, seed code entry, loading, pause, results,
+ * settings and glossary. Pure DOM; the App decides what happens on each choice.
+ */
+import { BIOMES, BIOME_ORDER, type BiomeId } from '../../biomes/registry';
+import { CHARACTERS, STARTERS, type CharacterId } from '../../characters/registry';
+import { LENGTH_ORDER, LENGTHS, LICENCES, type LengthClass, type LicenceId } from '../../config/classes';
+import { BUILD } from '../../core/build';
+import type { SaveData, Settings } from '../../core/save';
+import { uiRandom } from '../../core/rng';
+import type { Action, Keyboard } from '../../input/keyboard';
+import { GLOSSARY } from '../glossary';
+import { GREETING, FAREWELL, LOADING_LINES, ORDINALS, TAGLINE } from '../strings';
+import { button, choice, h, onTap } from './dom';
+import type { RaceResult } from '../../modes/raceSession';
+import { parseSeedCode } from '../../track/seedCode';
+
+export interface MenuActions {
+  quickRace(opts: { driver: CharacterId; biome: BiomeId | 'surprise'; licence: LicenceId; length: LengthClass }): void;
+  raceCode(code: string, driver: CharacterId, licence: LicenceId): void;
+  resume(): void;
+  restart(): void;
+  quit(): void;
+  nextTrack(): void;
+  raceAgain(): void;
+  saveTrack(): void;
+  copyCode(): void;
+  settingsChanged(s: Settings): void;
+  toggleDebug(): void;
+  click(): void;
+}
+
+export class Menus {
+  readonly el: HTMLDivElement;
+  private card: HTMLDivElement;
+  portraits = new Map<CharacterId, string>();
+  private pick = { driver: 'kiri' as CharacterId, biome: 'farm' as BiomeId | 'surprise', licence: 'restricted' as LicenceId, length: 'medium' as LengthClass };
+  current = '';
+
+  constructor(
+    parent: HTMLElement,
+    private save: SaveData,
+    private a: MenuActions,
+    private keyboard: Keyboard,
+  ) {
+    this.el = h('div', { class: 'overlay' });
+    this.card = h('div', { class: 'card' });
+    this.el.append(this.card);
+    parent.append(this.el);
+    this.pick.driver = save.lastDriver;
+    this.pick.licence = save.lastLicence;
+    this.pick.length = save.lastLength;
+  }
+
+  hide(): void {
+    this.el.classList.remove('on');
+    this.current = '';
+  }
+
+  private screen(name: string, ...children: (Node | string)[]): void {
+    this.current = name;
+    this.card.className = `card screen-${name}`;
+    this.card.replaceChildren(...children);
+    this.el.classList.add('on');
+    const first = this.card.querySelector('button:not([disabled])') as HTMLButtonElement | null;
+    first?.focus({ preventScroll: true });
+  }
+
+  title(): void {
+    const label = h('div', { class: 'build-label', role: 'button', tabindex: '0' }, `build ${BUILD}`);
+    onTap(label, () => this.a.toggleDebug());
+    this.screen(
+      'title',
+      h('div', { class: 'greet' }, GREETING),
+      h('h1', { class: 'logo' }, h('span', { class: 'logo-kiwi' }, 'Kiwi'), ' ', h('span', { class: 'logo-kart' }, 'Kart')),
+      h('p', { class: 'tagline' }, TAGLINE),
+      h(
+        'div',
+        { class: 'stack' },
+        button('Quick Race', () => this.driver(), 'primary big'),
+        button('Enter a Track Code', () => this.codeEntry()),
+        button('Settings', () => this.settings(() => this.title())),
+        button('Glossary', () => this.glossary(() => this.title())),
+      ),
+      label,
+    );
+  }
+
+  driver(): void {
+    const grid = h('div', { class: 'driver-grid' });
+    const detail = h('div', { class: 'driver-detail' });
+    const showDetail = (id: CharacterId) => {
+      const c = CHARACTERS[id];
+      const bar = (label: string, v: number) => h('div', { class: 'stat' }, h('span', {}, label), h('i', { style: `--v:${v / 5}` }));
+      detail.replaceChildren(
+        h('h3', {}, c.name, h('small', {}, ` ${c.animal}`)),
+        h('p', {}, c.blurb),
+        h('div', { class: 'stats' }, bar('Speed', c.stats.spd), bar('Accel', c.stats.acc), bar('Handling', c.stats.hdl), bar('Weight', c.stats.wt), bar('Off-road', c.stats.off)),
+      );
+    };
+    for (const id of STARTERS) {
+      const c = CHARACTERS[id];
+      const img = h('img', { alt: c.name, src: this.portraits.get(id) ?? '' });
+      const b = h('button', { class: `driver ${id === this.pick.driver ? 'on' : ''}`, type: 'button', style: `--accent:${c.colour}` }, img, h('span', {}, c.name));
+      onTap(b, () => {
+        this.a.click();
+        this.pick.driver = id;
+        for (const x of grid.querySelectorAll('.driver')) x.classList.remove('on');
+        b.classList.add('on');
+        showDetail(id);
+      });
+      b.addEventListener('focus', () => showDetail(id));
+      grid.append(b);
+    }
+    showDetail(this.pick.driver);
+    this.screen('driver', h('h2', {}, 'Pick your driver'), h('div', { class: 'driver-layout' }, grid, detail), h('div', { class: 'row' }, button('Back', () => this.title()), button('Next', () => this.setup(), 'primary')));
+  }
+
+  setup(): void {
+    const biomes = BIOME_ORDER.map((id) => ({ value: id as BiomeId | 'surprise', label: BIOMES[id].name, disabled: !BIOMES[id].available, title: BIOMES[id].available ? '' : 'Coming in a later build' }));
+    biomes.unshift({ value: 'surprise', label: 'Surprise me', disabled: false, title: '' });
+    this.screen(
+      'setup',
+      h('h2', {}, 'Quick Race'),
+      h('p', { class: 'hint' }, 'Every race runs on a brand-new track.'),
+      h('label', {}, 'Scene'),
+      choice(biomes, this.pick.biome, (v) => (this.pick.biome = v)),
+      h('label', {}, 'Licence'),
+      choice(
+        (['learner', 'restricted', 'full'] as LicenceId[]).map((id) => ({ value: id, label: `${LICENCES[id].badge} · ${LICENCES[id].name}` })),
+        this.pick.licence,
+        (v) => (this.pick.licence = v),
+      ),
+      h('label', {}, 'Length'),
+      choice(LENGTH_ORDER.map((id) => ({ value: id, label: LENGTHS[id].label })), this.pick.length, (v) => (this.pick.length = v)),
+      h('div', { class: 'row' }, button('Back', () => this.driver()), button('Start!', () => this.a.quickRace({ ...this.pick }), 'primary big')),
+    );
+  }
+
+  codeEntry(): void {
+    const input = h('input', { class: 'code-input', placeholder: 'FRM-7KQ2-M9X', maxlength: '14', autocapitalize: 'characters', spellcheck: 'false' });
+    const msg = h('p', { class: 'hint' }, 'Type a seed code to race the exact same track as a mate.');
+    const go = () => {
+      const p = parseSeedCode(input.value);
+      if (!p) {
+        msg.textContent = 'Hmm, that code does not look right. It should look like FRM-7KQ2-M9X.';
+        return;
+      }
+      if (!BIOMES[p.biome].available) {
+        msg.textContent = `${BIOMES[p.biome].name} arrives in a later build.`;
+        return;
+      }
+      this.a.raceCode(p.code, this.pick.driver, this.pick.licence);
+    };
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') go();
+    });
+    this.screen('code', h('h2', {}, 'Enter a Track Code'), input, msg, h('div', { class: 'row' }, button('Back', () => this.title()), button('Race it', go, 'primary')));
+    input.focus();
+  }
+
+  loading(): void {
+    const line = LOADING_LINES[Math.floor(uiRandom() * LOADING_LINES.length)];
+    this.screen('loading', h('div', { class: 'spinner' }), h('p', { class: 'loading-line' }, line));
+  }
+
+  pause(): void {
+    this.screen(
+      'pause',
+      h('h2', {}, 'Paused'),
+      h('div', { class: 'stack' }, button('Resume', () => this.a.resume(), 'primary'), button('Restart', () => this.a.restart()), button('Settings', () => this.settings(() => this.pause())), button(`Quit · ${FAREWELL}`, () => this.a.quit())),
+    );
+  }
+
+  results(r: RaceResult): void {
+    const rows = r.standings.map((s) =>
+      h(
+        'tr',
+        { class: s.isPlayer ? 'me' : '' },
+        h('td', {}, ORDINALS[s.place]),
+        h('td', {}, h('img', { src: this.portraits.get(s.character) ?? '', alt: '' }), CHARACTERS[s.character].name),
+        h('td', {}, fmt(s.time) + (s.finished ? '' : ' *')),
+      ),
+    );
+    const title = r.playerPlace === 1 ? 'Sweet as! You won!' : r.playerPlace <= 3 ? 'Good as gold!' : 'Good effort, mate';
+    const code = h('code', { class: 'seed' }, r.track.seedCode);
+    this.screen(
+      'results',
+      h('h2', {}, title),
+      h('p', { class: 'hint' }, `${r.track.meta.name} · best lap ${fmt(r.bestLap)} · ${r.kiwifruit} kiwifruit`),
+      h('table', { class: 'standings' }, h('tbody', {}, ...rows)),
+      h('p', { class: 'hint small' }, 'Seed code ', code, r.standings.some((s) => !s.finished) ? ' · * estimated' : ''),
+      h(
+        'div',
+        { class: 'row wrap' },
+        button('Next Track', () => this.a.nextTrack(), 'primary'),
+        button('Race Again', () => this.a.raceAgain()),
+        button('Save Track', () => this.a.saveTrack()),
+        button('Copy Seed Code', () => this.a.copyCode()),
+        button('Menu', () => this.a.quit()),
+      ),
+    );
+  }
+
+  toast(text: string): void {
+    const t = h('div', { class: 'toast' }, text);
+    this.el.parentElement!.append(t);
+    setTimeout(() => t.remove(), 2200);
+  }
+
+  settings(back: () => void): void {
+    const s = this.save.settings;
+    const changed = () => this.a.settingsChanged(s);
+    const slider = (label: string, get: () => number, set: (v: number) => void) => {
+      const r = h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(get()) });
+      r.addEventListener('input', () => {
+        set(Number(r.value));
+        changed();
+      });
+      return h('div', { class: 'setting' }, h('label', {}, label), r);
+    };
+    const toggle = (label: string, get: () => boolean, set: (v: boolean) => void) =>
+      h('div', { class: 'setting' }, h('label', {}, label), choice([{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }], get() ? 'on' : 'off', (v) => {
+        set(v === 'on');
+        changed();
+      }));
+    const remap = h('div', { class: 'remap' });
+    const actions: [Action, string][] = [
+      ['up', 'Accelerate'],
+      ['down', 'Brake / reverse'],
+      ['left', 'Steer left'],
+      ['right', 'Steer right'],
+      ['drift', 'Hop / drift'],
+      ['item', 'Use item'],
+      ['lookBack', 'Look back'],
+    ];
+    const renderRemap = () => {
+      remap.replaceChildren(
+        ...actions.map(([act, label]) => {
+          const b = button(this.keyboard.bindings[act].map(prettyKey).join(' / '), () => {
+            b.textContent = 'Press a key...';
+            const once = (e: KeyboardEvent) => {
+              e.preventDefault();
+              e.stopPropagation();
+              window.removeEventListener('keydown', once, true);
+              if (e.code !== 'Escape') this.keyboard.bindings[act] = [e.code];
+              renderRemap();
+            };
+            window.addEventListener('keydown', once, true);
+          }, 'small');
+          return h('div', { class: 'setting' }, h('label', {}, label), b);
+        }),
+      );
+    };
+    renderRemap();
+    this.screen(
+      'settings',
+      h('h2', {}, 'Settings'),
+      h(
+        'div',
+        { class: 'settings-grid' },
+        slider('Music', () => s.musicVolume, (v) => (s.musicVolume = v)),
+        slider('Sound effects', () => s.sfxVolume, (v) => (s.sfxVolume = v)),
+        toggle('All sound', () => !s.muted, (v) => (s.muted = !v)),
+        h('div', { class: 'setting' }, h('label', {}, 'Touch steering'), choice([{ value: 'buttons', label: 'Buttons' }, { value: 'joystick', label: 'Joystick' }], s.steering, (v) => {
+          s.steering = v;
+          changed();
+        })),
+        toggle('Auto-accelerate (touch)', () => s.autoAccelerate, (v) => (s.autoAccelerate = v)),
+        toggle('Steering assist', () => s.steeringAssist, (v) => (s.steeringAssist = v)),
+        toggle('Reduced motion', () => s.reducedMotion, (v) => (s.reducedMotion = v)),
+        toggle('Captions', () => s.captions, (v) => (s.captions = v)),
+        h('div', { class: 'setting' }, h('label', {}, 'Rival pace'), choice([{ value: 'off', label: 'Off' }, { value: 'mild', label: 'Mild' }, { value: 'classic', label: 'Classic' }], s.pace, (v) => {
+          s.pace = v;
+          changed();
+        })),
+      ),
+      h('h3', {}, 'Keyboard'),
+      remap,
+      h('div', { class: 'row' }, button('Done', back, 'primary')),
+    );
+  }
+
+  glossary(back: () => void): void {
+    const list = h('dl', { class: 'glossary' });
+    for (const g of GLOSSARY) list.append(h('dt', {}, g.term, h('small', {}, ` ${g.kind}`)), h('dd', {}, g.meaning));
+    this.screen('glossary', h('h2', {}, 'Glossary'), h('p', { class: 'hint' }, 'Every te reo Māori word and bit of Kiwi slang in the game.'), list, h('div', { class: 'row' }, button('Back', back, 'primary')));
+  }
+}
+
+export function fmt(t: number): string {
+  if (!t || !Number.isFinite(t)) return '-';
+  return `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+}
+
+function prettyKey(code: string): string {
+  return code.replace(/^Key/, '').replace(/^Arrow/, '').replace(/^Digit/, '');
+}

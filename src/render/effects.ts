@@ -1,0 +1,107 @@
+/**
+ * Pooled particle effects in one draw call: drift sparks (fern / kōwhai / pōhutukawa), boost puffs, dust,
+ * steam, petals, dizzy stars. Purely visual: uses UI randomness, never touches the simulation.
+ */
+import * as THREE from 'three';
+import { uiRandom } from '../core/rng';
+
+const MAX = 900;
+
+export const TIER_COLOURS = ['#ffffff', '#7ed957', '#ffd23f', '#ff3b3b'];
+
+export class Effects {
+  readonly points: THREE.Points;
+  private pos = new Float32Array(MAX * 3);
+  private col = new Float32Array(MAX * 3);
+  private size = new Float32Array(MAX);
+  private vel = new Float32Array(MAX * 3);
+  private life = new Float32Array(MAX);
+  private maxLife = new Float32Array(MAX);
+  private grav = new Float32Array(MAX);
+  private baseSize = new Float32Array(MAX);
+  private next = 0;
+  reducedMotion = false;
+
+  constructor() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('size', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage));
+    const m = new THREE.ShaderMaterial({
+      uniforms: { scale: { value: 600 } },
+      vertexShader: /* glsl */ `
+        attribute float size;
+        varying vec3 vCol;
+        uniform float scale;
+        void main() {
+          vCol = color;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = size * scale / -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec3 vCol;
+        void main() {
+          vec2 d = gl_PointCoord - 0.5;
+          float r = dot(d, d);
+          if (r > 0.25) discard;
+          gl_FragColor = vec4(vCol, 1.0 - r * 3.0);
+        }`,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.points = new THREE.Points(g, m);
+    this.points.frustumCulled = false;
+  }
+
+  emit(p: THREE.Vector3, colour: string, opts: { speed?: number; up?: number; life?: number; size?: number; gravity?: number; spread?: number } = {}): void {
+    const i = this.next;
+    this.next = (this.next + 1) % MAX;
+    const c = new THREE.Color(colour);
+    const sp = opts.speed ?? 3;
+    const spread = opts.spread ?? 1;
+    this.pos.set([p.x, p.y, p.z], i * 3);
+    this.vel.set([(uiRandom() - 0.5) * sp * spread, (opts.up ?? 1) * (0.5 + uiRandom()) * sp * 0.6, (uiRandom() - 0.5) * sp * spread], i * 3);
+    this.col.set([c.r, c.g, c.b], i * 3);
+    this.life[i] = this.maxLife[i] = (opts.life ?? 0.4) * (0.7 + uiRandom() * 0.6);
+    this.baseSize[i] = (opts.size ?? 0.25) * (this.reducedMotion ? 0.7 : 1);
+    this.grav[i] = opts.gravity ?? 9;
+  }
+
+  sparks(p: THREE.Vector3, tier: number): void {
+    const n = tier >= 3 ? 3 : 2;
+    for (let k = 0; k < n; k++) this.emit(p, TIER_COLOURS[tier], { speed: 4, up: 1, life: 0.3, size: 0.22 + tier * 0.04 });
+  }
+
+  puff(p: THREE.Vector3, colour = '#dddddd', size = 0.6): void {
+    this.emit(p, colour, { speed: 1.2, up: 1.2, life: 0.6, size, gravity: -1 });
+  }
+
+  update(dt: number): void {
+    for (let i = 0; i < MAX; i++) {
+      if (this.life[i] <= 0) {
+        this.size[i] = 0;
+        continue;
+      }
+      this.life[i] -= dt;
+      const k = i * 3;
+      this.vel[k + 1] -= this.grav[i] * dt;
+      this.pos[k] += this.vel[k] * dt;
+      this.pos[k + 1] += this.vel[k + 1] * dt;
+      this.pos[k + 2] += this.vel[k + 2] * dt;
+      const f = Math.max(0, this.life[i] / this.maxLife[i]);
+      this.size[i] = this.baseSize[i] * (0.4 + 0.6 * f);
+    }
+    const g = this.points.geometry;
+    g.attributes.position.needsUpdate = true;
+    g.attributes.color.needsUpdate = true;
+    g.attributes.size.needsUpdate = true;
+  }
+
+  clear(): void {
+    this.life.fill(0);
+    this.size.fill(0);
+  }
+}

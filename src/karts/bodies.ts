@@ -1,0 +1,53 @@
+/** Kart bodies (cosmetic only). Farm Ute ships first; the rest arrive with Phase 7 unlocks. */
+import { MeshKit } from '../render/meshKit';
+
+export type KartBodyId = 'farmUte' | 'quadBike' | 'mower' | 'jetBoat' | 'tractor' | 'surfBuggy' | 'bachBox' | 'woolBale';
+
+export const KART_BODY_NAMES: Record<KartBodyId, string> = {
+  farmUte: 'Farm Ute',
+  quadBike: 'Quad Bike',
+  mower: 'Ride-on Mower',
+  jetBoat: 'Jet Boat on Wheels',
+  tractor: 'Vintage Tractor',
+  surfBuggy: 'Surf Buggy',
+  bachBox: 'Bach Box',
+  woolBale: 'Wool-bale Cart',
+};
+
+/** Farm Ute: low chassis, little bonnet with a bull bar, wooden tray at the back, exhaust stack. */
+export function buildFarmUte(paint: string): MeshKit {
+  const k = new MeshKit();
+  const dark = '#2b2b33';
+  k.box(1.5, 0.28, 2.3, paint, [0, 0.42, 0]);
+  k.box(1.36, 0.36, 0.8, paint, [0, 0.62, 0.78], [-0.12, 0, 0]);
+  k.box(1.2, 0.1, 0.5, '#bfe3ff', [0, 0.82, 0.42], [0.5, 0, 0]);
+  // Bull bar.
+  k.cyl(0.04, 0.04, 1.3, '#cfd8dc', [0, 0.55, 1.22], [0, 0, Math.PI / 2], 6);
+  for (const s of [1, -1]) k.cyl(0.04, 0.04, 0.35, '#cfd8dc', [0.5 * s, 0.5, 1.2], [0, 0, 0], 6);
+  // Headlights.
+  for (const s of [1, -1]) k.sphere(0.09, '#fff59d', [0.45 * s, 0.6, 1.2], [1, 1, 0.5], 8);
+  // Wooden tray.
+  k.box(1.46, 0.08, 0.85, '#a1887f', [0, 0.6, -0.78]);
+  for (const s of [1, -1]) k.box(0.06, 0.22, 0.85, '#8d6e63', [0.7 * s, 0.72, -0.78]);
+  k.box(1.46, 0.22, 0.06, '#8d6e63', [0, 0.72, -1.2]);
+  // Seat.
+  k.box(0.8, 0.18, 0.55, dark, [0, 0.62, -0.1]);
+  k.box(0.8, 0.5, 0.14, dark, [0, 0.85, -0.38], [-0.15, 0, 0]);
+  // Steering wheel.
+  k.torus(0.18, 0.03, dark, [0, 0.95, 0.45], [-1.0, 0, 0]);
+  // Exhaust stack.
+  k.cyl(0.06, 0.06, 0.6, '#90a4ae', [0.55, 0.85, -0.45], [0, 0, 0], 8);
+  // Mudflaps.
+  for (const s of [1, -1]) k.box(0.3, 0.3, 0.03, dark, [0.6 * s, 0.25, -1.18]);
+  return k;
+}
+
+/** One axle (two wheels) as a single mesh, pivoting at its centre. */
+export function buildAxle(width: number, radius: number, rim = '#eeeeee'): MeshKit {
+  const k = new MeshKit();
+  for (const s of [1, -1]) {
+    k.cyl(radius, radius, 0.32, '#1e1e24', [width * s, 0, 0], [0, 0, Math.PI / 2], 14);
+    k.cyl(radius * 0.55, radius * 0.55, 0.34, rim, [width * s, 0, 0], [0, 0, Math.PI / 2], 8);
+  }
+  return k;
+}

@@ -1,0 +1,95 @@
+/**
+ * Toon shading with a soft outline. One shared gradient ramp; materials are cached by key so every
+ * variant can be warmed up at load (no shader compiles mid-race).
+ */
+import * as THREE from 'three';
+
+let ramp: THREE.DataTexture | null = null;
+
+export function toonRamp(): THREE.DataTexture {
+  if (ramp) return ramp;
+  // Three soft bands.
+  const data = new Uint8Array([90, 90, 90, 255, 170, 170, 170, 255, 235, 235, 235, 255, 255, 255, 255, 255]);
+  ramp = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
+  ramp.minFilter = THREE.NearestFilter;
+  ramp.magFilter = THREE.NearestFilter;
+  ramp.needsUpdate = true;
+  return ramp;
+}
+
+const cache = new Map<string, THREE.Material>();
+
+/** Toon material using vertex colours (for merged procedural meshes). */
+export function toonVC(): THREE.MeshToonMaterial {
+  const key = 'toonVC';
+  let m = cache.get(key) as THREE.MeshToonMaterial | undefined;
+  if (!m) {
+    m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() });
+    cache.set(key, m);
+  }
+  return m;
+}
+
+export function toon(color: string | number, opts: { emissive?: string | number; transparent?: boolean; opacity?: number } = {}): THREE.MeshToonMaterial {
+  const key = `toon:${color}:${opts.emissive ?? ''}:${opts.transparent ? opts.opacity : ''}`;
+  let m = cache.get(key) as THREE.MeshToonMaterial | undefined;
+  if (!m) {
+    m = new THREE.MeshToonMaterial({
+      color,
+      gradientMap: toonRamp(),
+      emissive: opts.emissive ?? 0x000000,
+      transparent: !!opts.transparent,
+      opacity: opts.opacity ?? 1,
+    });
+    cache.set(key, m);
+  }
+  return m;
+}
+
+/** Inverted-hull outline material: back faces pushed out along normals in the vertex shader. */
+export function outlineMaterial(thickness = 0.035, color = 0x2a2238): THREE.ShaderMaterial {
+  const key = `outline:${thickness}:${color}`;
+  let m = cache.get(key) as THREE.ShaderMaterial | undefined;
+  if (!m) {
+    m = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { thickness: { value: thickness }, color: { value: new THREE.Color(color) } }]),
+      vertexShader: /* glsl */ `
+        uniform float thickness;
+        #include <common>
+        #include <fog_pars_vertex>
+        void main() {
+          vec3 p = position + normal * thickness;
+          vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 color;
+        #include <common>
+        #include <fog_pars_fragment>
+        void main() {
+          gl_FragColor = vec4(color, 1.0);
+          #include <fog_fragment>
+        }`,
+      side: THREE.BackSide,
+      fog: true,
+    });
+    cache.set(key, m);
+  }
+  return m;
+}
+
+/** Lambert with vertex colours for big static scenery (cheaper than toon, still flat-friendly). */
+export function sceneryVC(): THREE.MeshLambertMaterial {
+  const key = 'sceneryVC';
+  let m = cache.get(key) as THREE.MeshLambertMaterial | undefined;
+  if (!m) {
+    m = new THREE.MeshLambertMaterial({ vertexColors: true });
+    cache.set(key, m);
+  }
+  return m;
+}
+
+export function allCachedMaterials(): THREE.Material[] {
+  return [...cache.values()];
+}
