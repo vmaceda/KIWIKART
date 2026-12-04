@@ -88,6 +88,7 @@ export class App {
     synth.sfxVolume = s.sfxVolume;
     synth.muted = s.muted;
     synth.applyVolumes();
+    this.audio.syncVolume();
     this.touch.setMode(s.steering);
     this.touch.autoAccelerate = s.autoAccelerate;
     document.documentElement.classList.toggle('reduced-motion', s.reducedMotion);
@@ -202,6 +203,7 @@ export class App {
     } catch (e) {
       console.error(e);
       this.menus.toast('Could not build that track. Try another.');
+      this.audio.menuMusic();
       this.menus.title();
       this.busy = false;
       return;
@@ -225,6 +227,7 @@ export class App {
       this.save.bestTimes[key] = r.bestLap;
     writeSave(this.save);
     this.touch.show(false);
+    this.audio.podiumMusic();
     this.menus.results(r);
   }
 }

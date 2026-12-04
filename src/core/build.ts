@@ -1,2 +1,2 @@
 /** Build label shown on the title screen. Bump with every change (see CLAUDE.md). */
-export const BUILD = '1.6';
+export const BUILD = '1.7';

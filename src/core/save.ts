@@ -59,6 +59,7 @@ type Migration = (d: Record<string, unknown>) => Record<string, unknown>;
 const MIGRATIONS: Record<number, Migration> = {};
 
 export function migrate(raw: Record<string, unknown>): SaveData {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return structuredClone(DEFAULT_SAVE);
   let d = raw;
   let v = typeof d.version === 'number' ? d.version : 0;
   while (v < SAVE_VERSION) {

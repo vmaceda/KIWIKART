@@ -2,8 +2,7 @@
 import type * as THREE from 'three';
 import type { RaceSim } from '../race/raceSim';
 import { EngineVoice } from './engine';
-import { FARM_SONG, MENU_SONG } from './music/farm';
-import { Sequencer } from './music/sequencer';
+import { MusicPlayer, PODIUM_TRACK, TITLE_TRACK, pickRaceTrack } from './musicPlayer';
 import { sfx } from './sfx';
 import { synth } from './synth';
 import { CHARACTERS } from '../characters/registry';
@@ -11,7 +10,7 @@ import { CHARACTERS } from '../characters/registry';
 export class RaceAudio {
   private player: EngineVoice | null = null;
   private ai: EngineVoice[] = [];
-  readonly seq = new Sequencer(synth);
+  readonly music = new MusicPlayer();
   private paused = false;
   private lastPlace = 0;
 
@@ -20,16 +19,28 @@ export class RaceAudio {
   }
 
   menuMusic(): void {
-    if (!synth.ctx) return;
-    if (this.seq.song !== MENU_SONG) this.seq.start(MENU_SONG);
+    this.music.play(TITLE_TRACK, { loop: true });
+  }
+
+  podiumMusic(): void {
+    this.music.play(PODIUM_TRACK, { loop: true });
+  }
+
+  private playRandomRaceTrack(exclude?: string | null): void {
+    const track = pickRaceTrack(undefined, exclude);
+    this.music.play(track, {
+      loop: false,
+      onEnded: () => this.playRandomRaceTrack(track),
+    });
   }
 
   startRace(): void {
-    if (!synth.ctx) return;
     this.stopRace();
-    this.player = new EngineVoice(synth, 70, 0.5);
-    for (let i = 0; i < 3; i++) this.ai.push(new EngineVoice(synth, 80 + i * 9, 0.18));
-    this.seq.start(FARM_SONG);
+    if (synth.ctx) {
+      this.player = new EngineVoice(synth, 70, 0.5);
+      for (let i = 0; i < 3; i++) this.ai.push(new EngineVoice(synth, 80 + i * 9, 0.18));
+    }
+    this.playRandomRaceTrack();
   }
 
   stopRace(): void {
@@ -37,12 +48,17 @@ export class RaceAudio {
     this.player = null;
     for (const v of this.ai) v.stop();
     this.ai = [];
-    this.seq.stop();
+    this.music.stop();
   }
 
   setPaused(p: boolean): void {
     this.paused = p;
+    this.music.setPaused(p);
     if (synth.ctx) synth.master.gain.setTargetAtTime(p || synth.muted ? 0 : 1, synth.ctx.currentTime, 0.05);
+  }
+
+  syncVolume(): void {
+    this.music.syncVolume();
   }
 
   update(sim: RaceSim, _dt: number, cam: THREE.Camera): void {
@@ -89,8 +105,8 @@ export class RaceAudio {
     if (this.ok) sfx.lap(final);
   }
   finish(place: number): void {
+    this.music.stop();
     if (!this.ok) return;
-    this.seq.stop();
     sfx.finish(place);
   }
   chopper(isPlayer: boolean): void {

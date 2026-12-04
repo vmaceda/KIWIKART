@@ -14,7 +14,18 @@ function serviceWorker(): Plugin {
     apply: 'build',
     generateBundle(_opts, bundle) {
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
-      const assets = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', ...files];
+      const assets = [
+        './',
+        'manifest.webmanifest',
+        'icons/icon-192.png',
+        'icons/icon-512.png',
+        'icons/icon-maskable-512.png',
+        'audio/Openning.mp3',
+        'audio/Podium_Drift.mp3',
+        'audio/Race_Track_1.mp3',
+        'audio/Race_Track_2.mp3',
+        ...files,
+      ];
       const src = readFileSync('src/sw-template.js', 'utf8')
         .replace('__VERSION__', `kiwi-kart-build-${BUILD}`)
         .replace('__ASSETS__', JSON.stringify(assets));

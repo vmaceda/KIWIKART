@@ -11,10 +11,18 @@ const URL = `http://localhost:${PORT}/`;
 const OUT = 'dev/shots';
 mkdirSync(OUT, { recursive: true });
 
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe', detached: true });
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
+  stdio: 'pipe',
+  detached: process.platform !== 'win32',
+  shell: process.platform === 'win32',
+});
 const stop = () => {
   try {
-    process.kill(-server.pid);
+    if (process.platform === 'win32') {
+      spawn('taskkill', ['/PID', String(server.pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+      process.kill(-server.pid);
+    }
   } catch {
     /* already gone */
   }
@@ -31,9 +39,22 @@ await new Promise((resolve, reject) => {
 });
 
 const VIEWPORTS = [
-  { name: 'desktop', opts: { viewport: { width: 1280, height: 720 } } },
-  { name: 'phone-landscape', opts: { ...devices['iPhone 13 landscape'], defaultBrowserType: undefined } },
-  { name: 'phone-portrait', opts: { ...devices['Pixel 7'], defaultBrowserType: undefined } },
+  { name: 'desktop', touch: false, opts: { viewport: { width: 1280, height: 720 } } },
+  {
+    name: 'tablet',
+    touch: true,
+    opts: { viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true },
+  },
+  {
+    name: 'phone-landscape',
+    touch: true,
+    opts: { ...devices['iPhone 13 landscape'], defaultBrowserType: undefined },
+  },
+  {
+    name: 'phone-portrait',
+    touch: true,
+    opts: { ...devices['Pixel 7'], defaultBrowserType: undefined },
+  },
 ];
 
 const browser = await chromium.launch({
@@ -60,6 +81,15 @@ for (const vp of VIEWPORTS) {
     await p.goto(URL);
     await p.getByRole('button', { name: 'Quick Race' }).first().waitFor({ timeout: 15000 });
     tag = (await p.locator('.build-label').textContent()).trim().replace(/\s+/g, '-');
+    await p.evaluate(() => window.__kk.audio.menuMusic());
+    const musicState = await p.evaluate(() => ({
+      url: window.__kk.audio.music.currentUrl,
+      overflow: document.documentElement.scrollWidth > window.innerWidth,
+      btnHeight: document.querySelector('button')?.getBoundingClientRect().height ?? 0,
+    }));
+    if (musicState.url !== 'audio/Openning.mp3') errors.push(`expected Openning.mp3 on title, got ${musicState.url}`);
+    if (musicState.overflow) errors.push('horizontal overflow on title screen');
+    if (musicState.btnHeight < 36) errors.push(`tap target too small: ${musicState.btnHeight}px`);
     await p.screenshot({ path: `${OUT}/${tag}-${vp.name}-title.png` });
   });
   const tap = (name) => p.getByRole('button', { name }).first().click({ timeout: 10000 });
@@ -90,10 +120,46 @@ for (const vp of VIEWPORTS) {
     await p.keyboard.up('ArrowUp');
     const s = await p.evaluate(() => {
       const k = window.__kk.session.sim.player;
-      return { dist: k.dist, nan: !Number.isFinite(k.st.x + k.st.z + k.st.speed) };
+      const touchVis = window.getComputedStyle(document.querySelector('.touch-controls')).display !== 'none';
+      return {
+        dist: k.dist,
+        nan: !Number.isFinite(k.st.x + k.st.z + k.st.speed),
+        raceTrack: window.__kk.audio.music.currentUrl,
+        touchVis,
+      };
     });
     if (s.nan) errors.push('player state is NaN');
     if (s.dist < 50) errors.push(`player only moved ${s.dist.toFixed(1)} m in 15 s`);
+    if (s.raceTrack !== 'audio/Race_Track_1.mp3' && s.raceTrack !== 'audio/Race_Track_2.mp3') {
+      errors.push(`expected random race track, got ${s.raceTrack}`);
+    }
+    if (vp.touch !== s.touchVis) {
+      errors.push(`expected touch controls visible=${vp.touch}, got ${s.touchVis}`);
+    }
+    if (vp.name === 'desktop') {
+      // Verify gamepad input polling works end-to-end on PC.
+      const padRead = await p.evaluate(() => {
+        const orig = navigator.getGamepads;
+        navigator.getGamepads = () => [
+          {
+            connected: true,
+            mapping: 'standard',
+            axes: [-0.8, 0, 0, 0],
+            buttons: Array.from({ length: 16 }, (_, i) => ({
+              pressed: i === 0,
+              touched: i === 0,
+              value: i === 0 ? 1 : 0,
+            })),
+          },
+        ];
+        const inp = window.__kk.input.read();
+        navigator.getGamepads = orig;
+        return { throttle: inp.throttle, steer: inp.steer, analog: inp.analog };
+      });
+      if (padRead.throttle !== 1 || padRead.steer <= 0.5 || !padRead.analog) {
+        errors.push(`gamepad input failed: ${JSON.stringify(padRead)}`);
+      }
+    }
   });
   await step('pause', async () => {
     await p.keyboard.press('Escape');
