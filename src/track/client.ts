@@ -27,7 +27,10 @@ function getWorker(): Worker | null {
       }
     };
     worker.onerror = () => {
+      // A worker that fails to load (blocked by a sandbox or policy) rejects everything waiting on it.
       worker = null;
+      for (const p of pending.values()) p.reject(new Error('worker failed'));
+      pending.clear();
     };
   } catch {
     worker = null;
@@ -38,6 +41,8 @@ function getWorker(): Worker | null {
 const DB = 'kiwikart-tracks';
 function idb(): Promise<IDBDatabase | null> {
   return new Promise((res) => {
+    // Some embedded or private contexts never answer: give up quickly and carry on without the cache.
+    setTimeout(() => res(null), 800);
     try {
       const r = indexedDB.open(DB, 1);
       r.onupgradeneeded = () => r.result.createObjectStore('tracks');
@@ -53,16 +58,25 @@ async function idbGet(code: string): Promise<TrackData | null> {
   const db = await idb();
   if (!db) return null;
   return new Promise((res) => {
-    const tx = db.transaction('tracks', 'readonly').objectStore('tracks').get(`${TRACK.version}:${code}`);
-    tx.onsuccess = () => res((tx.result as TrackData) ?? null);
-    tx.onerror = () => res(null);
+    setTimeout(() => res(null), 800);
+    try {
+      const tx = db.transaction('tracks', 'readonly').objectStore('tracks').get(`${TRACK.version}:${code}`);
+      tx.onsuccess = () => res((tx.result as TrackData) ?? null);
+      tx.onerror = () => res(null);
+    } catch {
+      res(null);
+    }
   });
 }
 
 async function idbPut(code: string, t: TrackData): Promise<void> {
   const db = await idb();
   if (!db) return;
-  db.transaction('tracks', 'readwrite').objectStore('tracks').put(t, `${TRACK.version}:${code}`);
+  try {
+    db.transaction('tracks', 'readwrite').objectStore('tracks').put(t, `${TRACK.version}:${code}`);
+  } catch {
+    /* cache is optional */
+  }
 }
 
 export async function loadTrack(code: string): Promise<TrackData> {
@@ -80,6 +94,9 @@ export async function loadTrack(code: string): Promise<TrackData> {
       const id = nextId++;
       pending.set(id, { resolve, reject });
       w.postMessage({ id, code });
+      setTimeout(() => {
+        if (pending.delete(id)) reject(new Error('worker timeout'));
+      }, 10000);
     }).catch(() => generateTrack(code).track);
   } else {
     const t0 = performance.now();

@@ -25,7 +25,7 @@ See CLAUDE.md for commands, architecture and the file map.
 
 ## Test results
 
-Build 1.4 (end of Phase 5):
+Build 1.6 (end of Phase 5):
 
 - `npm test`: 50 tests pass (unit, items, hazards, 120-seed generator property tests, 8 headless races).
 - Generator sweep, 2,000 Farm Country seeds: 99.7% valid without fallback, 100% with; p50 81 ms, p95 175 ms.

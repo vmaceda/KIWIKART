@@ -84,5 +84,5 @@ Bump `BUILD` in `src/core/build.ts` with every change (shown on the title screen
 
 ## Status
 
-Phases 0 to 5 are done (build 1.4). Waiting on the owner's feel feedback before Phase 6 (biomes).
+Phases 0 to 5 are done (build 1.6). Waiting on the owner's feel feedback before Phase 6 (biomes).
 See docs/design.md "Phase status" for open items and deliberate skips.
