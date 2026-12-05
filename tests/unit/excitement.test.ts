@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { PerspectiveCamera } from 'three';
+import { ChaseCamera } from '../../src/render/camera';
 import { ItemsModule } from '../../src/items/itemSystem';
 import { RaceSim } from '../../src/race/raceSim';
 import { STARTERS } from '../../src/characters/registry';
@@ -52,10 +54,14 @@ describe('Excitement features: loops, tunnels, split roads & faster karts', () =
     k.speed = 18; // Even below lock speed, entry boost + min speed lock clears it
     const stats = makeStats(29, 'medium', { spd: 3, acc: 3, hdl: 3, wt: 3, off: 3 });
     const inp = { ...emptyInput(), throttle: 1 };
+    const cam = new ChaseCamera(new PerspectiveCamera(62, 16 / 9, 0.2, 1600), space);
 
     let sawUpsideDown = false;
     for (let step = 0; step < 360; step++) {
       stepKart(k, inp, stats, space, SIM_DT);
+      cam.update(k, 1, SIM_DT, 29);
+      expect(Number.isFinite(cam.cam.position.x + cam.cam.position.y + cam.cam.position.z)).toBe(true);
+      expect(Number.isFinite(cam.cam.quaternion.x + cam.cam.quaternion.y + cam.cam.quaternion.z + cam.cam.quaternion.w)).toBe(true);
       if (k.upY < -0.5) sawUpsideDown = true;
       if (step > 20 && k.loopIndex < 0) break;
     }

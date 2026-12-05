@@ -346,7 +346,7 @@ export function stepKart(
     if (k.loopU >= 1) {
       k.loopIndex = -1;
       k.loopU = 0;
-      k.pitch = 0;
+      k.pitch = k.prevPitch = 0;
       k.upX = 0;
       k.upY = 1;
       k.upZ = 0;

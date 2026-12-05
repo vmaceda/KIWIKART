@@ -61,10 +61,16 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
   };
   const isBridge = (i: number) =>
     t.features.some((f) => f.type === 'oneLaneBridge' && Math.abs(ts.delta(f.s, i)) <= f.len / 2 + 2);
+  const inLoop = (i: number) =>
+    ts.verticalLoops.some((vl) => {
+      const d = ts.delta(vl.s, i);
+      return d >= 0 && d < vl.len;
+    });
 
   // --- Road ribbon ---
   const rb = new Builder();
   for (let i = 0; i < n; i++) {
+    if (inLoop(i)) continue;
     const j = (i + 1) % n;
     const kerb = Math.abs(t.curvature[i]) > 1 / 70;
     const stripe = Math.floor(i / 3) % 2 === 0;
@@ -111,6 +117,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
   const sk = new Builder();
   const skirtCol = C('#6d5a45');
   for (let i = 0; i < n; i++) {
+    if (inLoop(i)) continue;
     const j = (i + 1) % n;
     for (const side of [1, -1]) {
       const bi = side > 0 ? t.bL[i] : -t.bR[i];
@@ -135,6 +142,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
   const wire = new Builder();
   const wireCol = C('#cfd8dc');
   for (let i = 0; i < n; i++) {
+    if (inLoop(i)) continue;
     const j = (i + 1) % n;
     const tight = Math.abs(t.curvature[i]) > 1 / 45;
     for (const side of [1, -1]) {
@@ -360,7 +368,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
         const V = (p: typeof p0L, upOff: number) =>
           new THREE.Vector3(p.x + p.upX * upOff, p.y + p.upY * upOff, p.z + p.upZ * upOff);
 
-        // Road deck + thick steel underside box spine
+        // Road deck (with matching white edge lines + dashed centre line) + thick steel underside box spine
         const v0L = V(p0L, 0.04);
         const v0R = V(p0R, 0.04);
         const v1L = V(p1L, 0.04);
@@ -371,6 +379,19 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
         const b1R = V(p1R, -0.65);
         const col = s % 4 < 2 ? road : road2;
         lb.quad(v0R, v1R, v0L, v1L, col);
+        const e0L = V(ts.loopPose(li, u0, hw - 0.35), 0.06);
+        const e1L = V(ts.loopPose(li, u1, hw - 0.35), 0.06);
+        const e0R = V(ts.loopPose(li, u0, -hw + 0.35), 0.06);
+        const e1R = V(ts.loopPose(li, u1, -hw + 0.35), 0.06);
+        lb.quad(e0L, e1L, v0L, v1L, edge);
+        lb.quad(v0R, v1R, e0R, e1R, edge);
+        if (s % 4 < 2) {
+          const c0L = V(ts.loopPose(li, u0, 0.14), 0.06);
+          const c1L = V(ts.loopPose(li, u1, 0.14), 0.06);
+          const c0R = V(ts.loopPose(li, u0, -0.14), 0.06);
+          const c1R = V(ts.loopPose(li, u1, -0.14), 0.06);
+          lb.quad(c0R, c1R, c0L, c1L, edge);
+        }
         lb.quad(b0L, b1L, b0R, b1R, spineCol);
         lb.quad(b0L, b1L, v0L, v1L, trussCol);
         lb.quad(v0R, v1R, b0R, b1R, trussCol);
