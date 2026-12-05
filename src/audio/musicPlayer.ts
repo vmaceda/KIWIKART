@@ -56,6 +56,8 @@ export class MusicPlayer {
   private el: HTMLAudioElement | null = null;
   currentUrl: string | null = null;
   private paused = false;
+  /** Music level multiplier while a voice line plays (1 = no duck). */
+  private duck = 1;
   private onEnded?: () => void;
 
   play(url: string, opts: { loop?: boolean; onEnded?: () => void } = {}): void {
@@ -101,8 +103,14 @@ export class MusicPlayer {
     else void this.el.play().catch(() => {});
   }
 
+  /** Lowers the music under a voice line; 1 restores it. */
+  setDuck(level: number): void {
+    this.duck = clamp(level, 0, 1);
+    this.syncVolume();
+  }
+
   syncVolume(): void {
     if (!this.el) return;
-    this.el.volume = synth.muted ? 0 : clamp(synth.musicVolume * 0.7, 0, 1);
+    this.el.volume = synth.muted ? 0 : clamp(synth.musicVolume * 0.7 * this.duck, 0, 1);
   }
 }

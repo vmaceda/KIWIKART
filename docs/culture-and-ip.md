@@ -17,6 +17,8 @@ Check every new name, item, sound, prop and track descriptor against this list b
 - [x] The reference project (stevkazt/kart-rush) has no licence. It was read for ideas and lessons only.
       None of its code, models, music or text is in this repo. It lives in `reference/`, which is gitignored.
 - [x] All music and sound effects are synthesised in code and composed for this game.
+- [x] Character taunt lines are original, use only glossary te reo ("Kia ora", "Ka pai") and Kiwi slang,
+      and are voiced with an Apache-2.0 TTS model (see CREDITS.md). A unit test checks the banned words.
 - [x] Font: Fredoka, SIL Open Font Licence, self-hosted with its licence file (see CREDITS.md).
 
 ## Respect for te ao Māori

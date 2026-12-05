@@ -277,7 +277,11 @@ export class App {
       hud: this.hud,
       debug: this.debug,
       audio: this.audio,
-      settings: { reducedMotion: this.save.settings.reducedMotion, captions: this.save.settings.captions },
+      settings: {
+        reducedMotion: this.save.settings.reducedMotion,
+        captions: this.save.settings.captions,
+        taunts: this.save.settings.taunts,
+      },
     });
     try {
       await session.load(setup);
