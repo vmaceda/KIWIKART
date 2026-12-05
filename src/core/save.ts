@@ -32,6 +32,9 @@ export interface SaveData {
   ghosts: Record<string, number[]>;
   dailyDone: Record<string, number>;
   cupWins: number;
+  winStreak: number;
+  bestStreak: number;
+  missionsDone: string[];
   unlocked: string[];
   racesRun: number;
 }
@@ -59,6 +62,9 @@ export const DEFAULT_SAVE: SaveData = {
   ghosts: {},
   dailyDone: {},
   cupWins: 0,
+  winStreak: 0,
+  bestStreak: 0,
+  missionsDone: [],
   unlocked: [],
   racesRun: 0,
 };

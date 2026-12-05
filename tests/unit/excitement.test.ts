@@ -4,6 +4,10 @@ import { ChaseCamera } from '../../src/render/camera';
 import { ItemsModule } from '../../src/items/itemSystem';
 import { ENABLED_ITEMS } from '../../src/config/items';
 import { availableBiomes } from '../../src/biomes/registry';
+import { BUILDERS, buildCharacter } from '../../src/characters/builders';
+import { CHARACTERS, type CharacterId } from '../../src/characters/registry';
+import { evaluateMissions, racerRank } from '../../src/core/missions';
+import { DEFAULT_SAVE } from '../../src/core/save';
 import { RaceSim } from '../../src/race/raceSim';
 import { STARTERS } from '../../src/characters/registry';
 import { AiDriver } from '../../src/ai/driver';
@@ -234,5 +238,32 @@ describe('Excitement features: loops, tunnels, split roads & faster karts', () =
       }
     }
     expect(drafted).toBe(true);
+  });
+
+  it('builds distinct 3D models for all 12 drivers including Fleecy, Wiri, Mo, and Nan', () => {
+    const ids = Object.keys(CHARACTERS) as CharacterId[];
+    expect(ids.length).toBe(12);
+    const counts = new Set<number>();
+    for (const id of ids) {
+      expect(BUILDERS[id]).toBeDefined();
+      const parts = buildCharacter(id);
+      const geo = parts.body.build();
+      counts.add(geo.getAttribute('position').count);
+      geo.dispose();
+    }
+    // At least 10 distinct vertex counts across the 12 models (unlockables are not Kiri clones).
+    expect(counts.size).toBeGreaterThanOrEqual(10);
+  });
+
+  it('evaluates career missions and racer rank progression', () => {
+    const save = structuredClone(DEFAULT_SAVE);
+    expect(racerRank(save).title).toBe('Rookie');
+    save.racesRun = 10;
+    save.bestStreak = 3;
+    save.cupWins = 1;
+    save.kiwifruitBank = 120;
+    const done = evaluateMissions(save);
+    expect(done.length).toBeGreaterThanOrEqual(5);
+    expect(racerRank(save).title).toBe('Aotearoa Legend');
   });
 });

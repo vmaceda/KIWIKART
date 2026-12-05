@@ -9,36 +9,49 @@ export function renderPortraits(
   size = 160,
 ): Map<CharacterId, string> {
   const out = new Map<CharacterId, string>();
+  const ss = size * 2; // 2x supersampling without MSAA renderbuffers (which break readRenderTargetPixels on many GPUs)
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa66, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 2);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa66, 1.8));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(2, 4, 5);
   scene.add(sun);
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  const target = new THREE.WebGLRenderTarget(size, size, { samples: 4 });
+  const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  const target = new THREE.WebGLRenderTarget(ss, ss, { samples: 0 });
   target.texture.colorSpace = THREE.SRGBColorSpace;
-  const pixels = new Uint8Array(size * size * 4);
+  const pixels = new Uint8Array(ss * ss * 4);
+
+  const hi = document.createElement('canvas');
+  hi.width = hi.height = ss;
+  const hiCtx = hi.getContext('2d')!;
+
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;
+
   const prevClear = renderer.getClearColor(new THREE.Color());
   const prevAlpha = renderer.getClearAlpha();
   renderer.setClearColor(0x000000, 0);
+
   for (const id of ids) {
     const v = new KartView(id);
-    v.root.rotation.y = Math.PI + 0.5;
+    v.root.rotation.y = Math.PI + 0.45;
     scene.add(v.root);
-    cam.position.set(1.4, 1.9, -4.2);
-    cam.lookAt(0, 1.5, 0);
+    cam.position.set(1.2, 1.85, -3.9);
+    cam.lookAt(0, 1.35, 0);
     renderer.setRenderTarget(target);
     renderer.clear();
     renderer.render(scene, cam);
-    renderer.readRenderTargetPixels(target, 0, 0, size, size, pixels);
-    const img = ctx.createImageData(size, size);
-    for (let y = 0; y < size; y++)
-      img.data.set(pixels.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
+    renderer.readRenderTargetPixels(target, 0, 0, ss, ss, pixels);
+
+    const img = hiCtx.createImageData(ss, ss);
+    for (let y = 0; y < ss; y++) {
+      img.data.set(pixels.subarray((ss - 1 - y) * ss * 4, (ss - y) * ss * 4), y * ss * 4);
+    }
+    hiCtx.clearRect(0, 0, ss, ss);
+    hiCtx.putImageData(img, 0, 0);
+
     ctx.clearRect(0, 0, size, size);
-    ctx.putImageData(img, 0, 0);
+    ctx.drawImage(hi, 0, 0, size, size);
     out.set(id, canvas.toDataURL());
     scene.remove(v.root);
   }

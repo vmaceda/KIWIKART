@@ -39,6 +39,7 @@ export class KartView {
   readonly sparkR = new THREE.Object3D();
   readonly exhaust = new THREE.Object3D();
   readonly shadow: THREE.Mesh;
+  private slipCone: THREE.Group;
 
   constructor(readonly character: CharacterId, bodyId: KartBodyId = 'farmUte') {
     const parts = buildCharacter(character);
@@ -96,6 +97,25 @@ export class KartView {
       new THREE.CircleGeometry(1.15, 14).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }),
     );
+    // 3D aerodynamic air-slipstream cone & shock rings shown while boosting.
+    this.slipCone = new THREE.Group();
+    const coneMat = new THREE.MeshBasicMaterial({
+      color: 0x80f3ff,
+      transparent: true,
+      opacity: 0.24,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.35, 3.6, 16, 1, true), coneMat);
+    cone.rotation.x = Math.PI / 2;
+    cone.position.set(0, 0.72, 0.35);
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.04, 6, 20), coneMat);
+    ring1.position.set(0, 0.72, 0.85);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.035, 6, 20), coneMat);
+    ring2.position.set(0, 0.72, -0.35);
+    this.slipCone.add(cone, ring1, ring2);
+    this.slipCone.visible = false;
+    this.chassis.add(this.slipCone);
   }
 
   /** Interpolated pose plus animation. */
@@ -135,6 +155,14 @@ export class KartView {
     this.front.rotation.x = this.wheelSpin;
     this.rear.rotation.x = this.wheelSpin;
     this.front.rotation.y = k.steer * 0.45;
+    if (k.boostT > 0) {
+      this.slipCone.visible = true;
+      const pulse = 1 + Math.sin(this.time * 28) * 0.08;
+      this.slipCone.scale.set(pulse, pulse, 1 + Math.sin(this.time * 20) * 0.12);
+      this.slipCone.rotation.z = this.time * 7;
+    } else {
+      this.slipCone.visible = false;
+    }
     // Driver: idle bob, lean into turns, boost squash & stretch.
     const bob = Math.sin(this.time * (k.speed > 1 ? 14 : 3)) * (k.speed > 1 ? 0.015 : 0.03);
     this.driver.position.y = 0.55 + bob;

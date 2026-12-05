@@ -7,6 +7,7 @@ import { CHARACTERS, type CharacterId } from '../../characters/registry';
 import { AVAILABLE_BODIES, KART_BODY_NAMES, type KartBodyId } from '../../karts/bodies';
 import { LENGTH_ORDER, LENGTHS, LICENCES, type LengthClass, type LicenceId } from '../../config/classes';
 import { BUILD } from '../../core/build';
+import { MISSIONS, racerRank } from '../../core/missions';
 import type { SaveData, Settings } from '../../core/save';
 import { uiRandom } from '../../core/rng';
 import type { Action, Keyboard } from '../../input/keyboard';
@@ -94,9 +95,11 @@ export class Menus {
   title(): void {
     const label = h('div', { class: 'build-label', role: 'button', tabindex: '0' }, `build ${BUILD}`);
     onTap(label, () => this.a.toggleDebug());
+    const rank = racerRank(this.save);
+    const doneCount = this.save.missionsDone.length;
     this.screen(
       'title',
-      h('div', { class: 'greet' }, GREETING),
+      h('div', { class: 'greet' }, `${GREETING} · ${rank.title} (${this.save.kiwifruitBank} 🥝 · ${doneCount}/${MISSIONS.length} missions)`),
       h(
         'h1',
         { class: 'logo' },

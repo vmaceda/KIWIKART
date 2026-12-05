@@ -3,9 +3,10 @@
  * (title -> driver -> setup -> loading -> intro -> race -> results -> next / again).
  */
 import { availableBiomes, type BiomeId } from './biomes/registry';
-import type { CharacterId } from './characters/registry';
+import { CHARACTERS, type CharacterId } from './characters/registry';
 import type { KartBodyId } from './karts/bodies';
 import type { LengthClass, LicenceId } from './config/classes';
+import { evaluateMissions } from './core/missions';
 import { loadSave, writeSave, type SaveData, type Settings } from './core/save';
 import { Rng, uiRandom } from './core/rng';
 import { DebugOverlay } from './debug/overlay';
@@ -17,7 +18,6 @@ import { makeSeedCode, parseSeedCode } from './track/seedCode';
 import { Hud } from './ui/hud/hud';
 import { Menus } from './ui/menus/menus';
 import { renderPortraits } from './ui/portraits';
-import { STARTERS } from './characters/registry';
 import { RaceAudio } from './audio/raceAudio';
 import { synth } from './audio/synth';
 import { sfx } from './audio/sfx';
@@ -64,7 +64,7 @@ export class App {
     this.touch.show(false);
     this.menus = new Menus(root, this.save, this.actions(), this.input.keyboard);
     this.applySettings(this.save.settings);
-    this.menus.portraits = renderPortraits(this.gfx.renderer, STARTERS);
+    this.menus.portraits = renderPortraits(this.gfx.renderer, Object.keys(CHARACTERS) as CharacterId[]);
     this.input.keyboard.onPress = (a) => {
       if (a === 'pause' && this.session) {
         if (this.session.paused) this.actions().resume();
@@ -303,6 +303,17 @@ export class App {
     this.lastResult = r;
     this.save.racesRun++;
     this.save.kiwifruitBank += r.kiwifruit;
+    if (r.playerPlace === 1 && r.setup.mode !== 'timeTrial') {
+      this.save.winStreak++;
+      this.save.bestStreak = Math.max(this.save.bestStreak, this.save.winStreak);
+      if (this.save.winStreak >= 2) {
+        const bonus = Math.min(15, this.save.winStreak * 3);
+        this.save.kiwifruitBank += bonus;
+        this.menus.toast(`${this.save.winStreak}x Win Streak! +${bonus} kiwifruit`);
+      }
+    } else if (r.setup.mode !== 'timeTrial') {
+      this.save.winStreak = 0;
+    }
     const key = r.track.seedCode;
     const improved = r.bestLap > 0 && (!this.save.bestTimes[key] || r.bestLap < this.save.bestTimes[key]);
     if (improved) this.save.bestTimes[key] = r.bestLap;
@@ -323,6 +334,9 @@ export class App {
         this.save.unlocked.push(id);
         this.menus.toast(`Unlocked ${name}!`);
       }
+    }
+    for (const m of evaluateMissions(this.save)) {
+      this.menus.toast(`Mission: ${m.title} (+${m.reward} kiwifruit!)`);
     }
     let cupSummary: { race: number; total: number; points: number; rank: number } | undefined;
     if (this.gp && r.setup.mode === 'gp') {
