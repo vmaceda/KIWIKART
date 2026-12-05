@@ -24,6 +24,10 @@ function serviceWorker(): Plugin {
         'audio/Podium_Drift.mp3',
         'audio/Race_Track_1.mp3',
         'audio/Race_Track_2.mp3',
+        'audio/Beach_Groove.mp3',
+        'audio/Grand_Prix_Funk.mp3',
+        'audio/Volcanic_Knockout.mp3',
+        'audio/Alpine_Chime.mp3',
         ...files,
       ];
       const src = readFileSync('src/sw-template.js', 'utf8')

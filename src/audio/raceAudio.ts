@@ -2,7 +2,7 @@
 import type * as THREE from 'three';
 import type { RaceSim } from '../race/raceSim';
 import { EngineVoice } from './engine';
-import { MusicPlayer, PODIUM_TRACK, TITLE_TRACK, pickRaceTrack } from './musicPlayer';
+import { MusicPlayer, PODIUM_TRACK, TITLE_TRACK, pickRaceTrack, type RaceMusicContext } from './musicPlayer';
 import { sfx } from './sfx';
 import { synth } from './synth';
 import { CHARACTERS } from '../characters/registry';
@@ -26,21 +26,21 @@ export class RaceAudio {
     this.music.play(PODIUM_TRACK, { loop: true });
   }
 
-  private playRandomRaceTrack(exclude?: string | null): void {
-    const track = pickRaceTrack(undefined, exclude);
+  private playRandomRaceTrack(exclude?: string | null, ctx?: RaceMusicContext): void {
+    const track = pickRaceTrack(undefined, exclude, ctx);
     this.music.play(track, {
       loop: false,
       onEnded: () => this.playRandomRaceTrack(track),
     });
   }
 
-  startRace(): void {
+  startRace(ctx?: RaceMusicContext): void {
     this.stopRace();
     if (synth.ctx) {
       this.player = new EngineVoice(synth, 70, 0.5);
       for (let i = 0; i < 3; i++) this.ai.push(new EngineVoice(synth, 80 + i * 9, 0.18));
     }
-    this.playRandomRaceTrack();
+    this.playRandomRaceTrack(undefined, ctx);
   }
 
   stopRace(): void {

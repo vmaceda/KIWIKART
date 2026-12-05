@@ -294,7 +294,7 @@ export class App {
     this.menus.hide();
     this.root.classList.add('racing');
     this.touch.show(matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
-    this.audio.startRace();
+    this.audio.startRace({ biome: session.track.biome, mode: setup.mode });
     session.start();
     this.busy = false;
   }

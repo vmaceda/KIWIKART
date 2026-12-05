@@ -5,7 +5,17 @@ import { PerspectiveCamera } from 'three';
 import { generateTrack } from '../../src/track/generator';
 import { TrackSpace } from '../../src/physics/trackSpace';
 import { makeKartState } from '../../src/physics/kartController';
-import { pickRaceTrack, RACE_TRACKS, TITLE_TRACK, PODIUM_TRACK } from '../../src/audio/musicPlayer';
+import {
+  ALPINE_TRACK,
+  BEACH_TRACK,
+  FARM_TRACKS,
+  GP_FUNK_TRACK,
+  pickRaceTrack,
+  PODIUM_TRACK,
+  RACE_TRACKS,
+  TITLE_TRACK,
+  VOLCANIC_KO_TRACK,
+} from '../../src/audio/musicPlayer';
 import { RaceAudio } from '../../src/audio/raceAudio';
 import { triggerHaptics } from '../../src/input/haptics';
 import { DEFAULT_KEYS } from '../../src/input/keyboard';
@@ -108,6 +118,19 @@ describe('Usability: Gamepad, Camera Viewport & Soundtrack', () => {
     // pickRaceTrack rotates away from exclude when multiple tracks exist
     const other = pickRaceTrack(() => 0, RACE_TRACKS[0]);
     expect(other).toBe(RACE_TRACKS[1]);
+
+    // Biome and mode routing
+    expect(pickRaceTrack(() => 0, null, { biome: 'beach', mode: 'quick' })).toBe(BEACH_TRACK);
+    expect(pickRaceTrack(() => 0, null, { biome: 'alpine', mode: 'quick' })).toBe(ALPINE_TRACK);
+    expect(pickRaceTrack(() => 0, null, { biome: 'volcanic', mode: 'quick' })).toBe(VOLCANIC_KO_TRACK);
+    expect(pickRaceTrack(() => 0, null, { biome: 'farm', mode: 'knockout' })).toBe(VOLCANIC_KO_TRACK);
+    expect(pickRaceTrack(() => 0, null, { biome: 'farm', mode: 'gp' })).toBe(GP_FUNK_TRACK);
+    expect(pickRaceTrack(() => 0, null, { biome: 'farm', mode: 'timeTrial' })).toBe(GP_FUNK_TRACK);
+    expect(FARM_TRACKS).toContain(pickRaceTrack(() => 0, null, { biome: 'farm', mode: 'quick' }));
+    expect(RACE_TRACKS).toContain(pickRaceTrack(() => 0.7));
+
+    audio.startRace({ biome: 'beach', mode: 'quick' });
+    expect(audio.music.currentUrl).toBe(BEACH_TRACK);
   });
 
   it('triggers phone and gamepad vibration safely and binds KeyR to reset', () => {
