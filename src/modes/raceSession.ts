@@ -335,6 +335,7 @@ export class RaceSession {
     }
     this.effects.update(dt);
     this.extras?.render(alpha, dt);
+    this.meshes.update?.(dt);
     this.camera.update(player.st, alpha, dt, player.stats.topSpeed);
     // Sun follows the camera so the shadowless toon lighting stays consistent.
     gfx.sun.position.set(

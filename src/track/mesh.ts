@@ -36,6 +36,7 @@ export interface TrackMeshes {
   group: THREE.Group;
   /** Terrain height lookup for placing dynamic things off-road. */
   terrainHeight(x: number, z: number): number;
+  update?(dt: number): void;
   dispose(): void;
 }
 
@@ -353,6 +354,10 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
     const loopStruct = new MeshKit();
     const spineCol = C('#90a4ae');
     const trussCol = C('#b0bec5');
+    const coasterRed = C('#d32f2f');
+    const coasterGold = C('#ffb300');
+    const neonCyan = C('#00e5ff');
+    const neonYellow = C('#ffea00');
     for (let li = 0; li < ts.verticalLoops.length; li++) {
       const vl = ts.verticalLoops[li];
       const segs = 64 * vl.loops;
@@ -368,7 +373,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
         const V = (p: typeof p0L, upOff: number) =>
           new THREE.Vector3(p.x + p.upX * upOff, p.y + p.upY * upOff, p.z + p.upZ * upOff);
 
-        // Road deck (with matching white edge lines + dashed centre line) + thick steel underside box spine
+        // Bright red-and-gold striped coaster deck + glowing cyan edges + centre chevrons
         const v0L = V(p0L, 0.04);
         const v0R = V(p0R, 0.04);
         const v1L = V(p1L, 0.04);
@@ -377,48 +382,47 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
         const b0R = V(p0R, -0.65);
         const b1L = V(p1L, -0.65);
         const b1R = V(p1R, -0.65);
-        const col = s % 4 < 2 ? road : road2;
+        const col = s % 4 < 2 ? coasterRed : coasterGold;
         lb.quad(v0R, v1R, v0L, v1L, col);
-        const e0L = V(ts.loopPose(li, u0, hw - 0.35), 0.06);
-        const e1L = V(ts.loopPose(li, u1, hw - 0.35), 0.06);
-        const e0R = V(ts.loopPose(li, u0, -hw + 0.35), 0.06);
-        const e1R = V(ts.loopPose(li, u1, -hw + 0.35), 0.06);
-        lb.quad(e0L, e1L, v0L, v1L, edge);
-        lb.quad(v0R, v1R, e0R, e1R, edge);
+        const e0L = V(ts.loopPose(li, u0, hw - 0.5), 0.07);
+        const e1L = V(ts.loopPose(li, u1, hw - 0.5), 0.07);
+        const e0R = V(ts.loopPose(li, u0, -hw + 0.5), 0.07);
+        const e1R = V(ts.loopPose(li, u1, -hw + 0.5), 0.07);
+        lb.quad(e0L, e1L, v0L, v1L, neonCyan);
+        lb.quad(v0R, v1R, e0R, e1R, neonCyan);
         if (s % 4 < 2) {
-          const c0L = V(ts.loopPose(li, u0, 0.14), 0.06);
-          const c1L = V(ts.loopPose(li, u1, 0.14), 0.06);
-          const c0R = V(ts.loopPose(li, u0, -0.14), 0.06);
-          const c1R = V(ts.loopPose(li, u1, -0.14), 0.06);
-          lb.quad(c0R, c1R, c0L, c1L, edge);
+          const c0L = V(ts.loopPose(li, u0, 1.2), 0.07);
+          const c1L = V(ts.loopPose(li, u1, 0.25), 0.07);
+          const c0R = V(ts.loopPose(li, u0, -1.2), 0.07);
+          const c1R = V(ts.loopPose(li, u1, -0.25), 0.07);
+          lb.quad(c0R, c1R, c0L, c1L, neonYellow);
         }
         lb.quad(b0L, b1L, b0R, b1R, spineCol);
         lb.quad(b0L, b1L, v0L, v1L, trussCol);
         lb.quad(v0R, v1R, b0R, b1R, trussCol);
 
-        // Roller-coaster tubular side rails + open lattice cross-ties + arch lights
-        const r0L = V(p0L, 0.65);
-        const r1L = V(p1L, 0.65);
-        const r0R = V(p0R, 0.65);
-        const r1R = V(p1R, 0.65);
-        const railCol = s % 2 === 0 ? kerbA : kerbB;
+        // Tall glowing coaster rails + open lattice cross-ties + bright beacon lights
+        const r0L = V(p0L, 0.95);
+        const r1L = V(p1L, 0.95);
+        const r0R = V(p0R, 0.95);
+        const r1R = V(p1R, 0.95);
+        const railCol = s % 2 === 0 ? neonCyan : C('#ffffff');
         lb.quad(v0L, v1L, r0L, r1L, railCol);
         lb.quad(r0R, r1R, v0R, v1R, railCol);
 
         if (s % 4 === 0) {
-          // Open lattice truss rib & bright arch light
           const mid0 = ts.loopPose(li, u0, 0);
           loopStruct.box(
-            hw * 2 + 0.6,
-            0.25,
-            0.25,
+            hw * 2 + 0.8,
+            0.3,
+            0.3,
             '#b0bec5',
             [mid0.x - mid0.upX * 0.4, mid0.y - mid0.upY * 0.4, mid0.z - mid0.upZ * 0.4],
           );
         }
-        if (s % 6 === 0) {
-          loopStruct.box(0.35, 0.35, 0.35, '#ffe082', [r0L.x, r0L.y + 0.1, r0L.z]);
-          loopStruct.box(0.35, 0.35, 0.35, '#ffe082', [r0R.x, r0R.y + 0.1, r0R.z]);
+        if (s % 5 === 0) {
+          loopStruct.box(0.45, 0.45, 0.45, '#ffea00', [r0L.x, r0L.y + 0.15, r0L.z]);
+          loopStruct.box(0.45, 0.45, 0.45, '#ffea00', [r0R.x, r0R.y + 0.15, r0R.z]);
         }
       }
       // A-frame steel support towers anchored to the ground for each loop
@@ -429,15 +433,27 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
           const pR = ts.loopPose(li, u, -hw - 0.6);
           const hL = Math.max(1, pL.y - baseY);
           const hR = Math.max(1, pR.y - baseY);
-          loopStruct.cyl(0.28, 0.42, hL, '#78909c', [pL.x, baseY + hL / 2, pL.z]);
-          loopStruct.cyl(0.28, 0.42, hR, '#78909c', [pR.x, baseY + hR / 2, pR.z]);
+          loopStruct.cyl(0.32, 0.48, hL, '#78909c', [pL.x, baseY + hL / 2, pL.z]);
+          loopStruct.cyl(0.32, 0.48, hR, '#78909c', [pR.x, baseY + hR / 2, pR.z]);
         }
+      }
+      // Glowing neon entry & exit arch gates so the loop is unmistakable from down the road
+      for (const gateS of [vl.s - 1, vl.s + vl.len + 1]) {
+        const gi = ts.wrap(gateS);
+        const gh = ts.headingAt(gi);
+        const gL = P(gi, hw + 0.4);
+        const gR = P(gi, -hw - 0.4);
+        const gC = P(gi, 0, 6.4);
+        supports.cyl(0.35, 0.4, 6.6, '#00e5ff', [gL.x, gL.y + 3.3, gL.z]);
+        supports.cyl(0.35, 0.4, 6.6, '#00e5ff', [gR.x, gR.y + 3.3, gR.z]);
+        supports.box(hw * 2 + 1.6, 1.3, 0.55, '#d32f2f', [gC.x, gC.y, gC.z], [0, gh, 0]);
+        supports.box(hw * 2 + 1.2, 0.45, 0.62, '#ffea00', [gC.x, gC.y, gC.z], [0, gh, 0]);
       }
       // Entry boost chevrons on the approach
       const h = ts.headingAt(ts.wrap(vl.s));
       const ep = P(ts.wrap(vl.s + 1), 0, 0.05);
-      supports.box(4.2, 0.05, 4.0, '#29b6f6', [ep.x, ep.y, ep.z], [0, h, 0]);
-      supports.box(2.8, 0.07, 2.2, '#ffb300', [ep.x, ep.y + 0.02, ep.z], [0, h, 0]);
+      supports.box(4.8, 0.06, 5.0, '#00e5ff', [ep.x, ep.y, ep.z], [0, h, 0]);
+      supports.box(3.2, 0.08, 2.8, '#ffea00', [ep.x, ep.y + 0.02, ep.z], [0, h, 0]);
     }
     group.add(
       new THREE.Mesh(lb.build(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
@@ -472,9 +488,14 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
   const scenery = buildFarmScenery(t, ts, terrain.height);
   group.add(scenery);
 
+  const spinners = (scenery.userData.spinners ?? []) as { hub: THREE.Object3D; speed: number }[];
+
   return {
     group,
     terrainHeight: terrain.height,
+    update(dt: number) {
+      for (const s of spinners) s.hub.rotation.z += s.speed * dt;
+    },
     dispose() {
       group.traverse((o) => {
         const m = o as THREE.Mesh;

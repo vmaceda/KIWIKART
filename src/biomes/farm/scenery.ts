@@ -255,5 +255,60 @@ export function buildFarmScenery(
     .cyl(0.9, 0.9, 1.2, '#e2c15b', [0, 0.9, 0], [0, 0, Math.PI / 2], 12)
     .torus(0.6, 0.05, '#c9a646', [0.61, 0.9, 0], [0, Math.PI / 2, 0]);
   inst(roll, spots(25, 1.5));
+
+  // Spinning windmills (4-6 per track): tall countryside wind turbines & farm windmills.
+  const spinners: { hub: THREE.Object3D; speed: number }[] = [];
+  const turbineTowerGeo = new MeshKit()
+    .cyl(0.45, 0.9, 22, '#f5f5f5', [0, 11, 0], [0, 0, 0], 10)
+    .box(1.4, 1.2, 2.6, '#eceff1', [0, 22.2, -0.3])
+    .build();
+  const turbineRotorGeo = (() => {
+    const rk = new MeshKit();
+    rk.sphere(0.65, '#d32f2f', [0, 0, 0.25]);
+    for (let b = 0; b < 3; b++) {
+      const a = (b / 3) * Math.PI * 2;
+      rk.box(0.55, 8.5, 0.14, '#ffffff', [Math.sin(a) * 4.4, Math.cos(a) * 4.4, 0.25], [0, 0, -a]);
+    }
+    return rk.build();
+  })();
+  const farmTowerGeo = (() => {
+    const fk = new MeshKit();
+    windmill(fk, 0, 0, 0, 0);
+    return fk.build();
+  })();
+  const farmWheelGeo = (() => {
+    const wk = new MeshKit();
+    wk.sphere(0.38, '#eeeeee', [0, 0, 0]);
+    for (let b = 0; b < 12; b++) {
+      const a = (b / 12) * Math.PI * 2;
+      wk.box(0.32, 2.2, 0.06, b % 3 === 0 ? '#d32f2f' : '#cfd8dc', [Math.sin(a) * 1.4, Math.cos(a) * 1.4, 0], [0, 0, -a]);
+    }
+    return wk.build();
+  })();
+
+  const wmCount = rng.int(4, 6);
+  const wmSpots = spots(wmCount, 6, false);
+  for (let w = 0; w < wmSpots.length; w++) {
+    const sp = wmSpots[w];
+    const isTurbine = w % 2 === 0;
+    const base = new THREE.Group();
+    base.position.set(sp.x, sp.y, sp.z);
+    base.rotation.y = sp.rot;
+    if (isTurbine) {
+      base.add(new THREE.Mesh(turbineTowerGeo, toonVC()));
+      const hub = new THREE.Mesh(turbineRotorGeo, toonVC());
+      hub.position.set(0, 22.2, 1.1);
+      base.add(hub);
+      spinners.push({ hub, speed: rng.range(1.1, 1.9) });
+    } else {
+      base.add(new THREE.Mesh(farmTowerGeo, toonVC()));
+      const hub = new THREE.Mesh(farmWheelGeo, toonVC());
+      hub.position.set(0, 12.4, 1.0);
+      base.add(hub);
+      spinners.push({ hub, speed: rng.range(2.0, 3.2) });
+    }
+    group.add(base);
+  }
+  group.userData.spinners = spinners;
   return group;
 }
