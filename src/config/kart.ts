@@ -3,7 +3,7 @@ export const KART = {
   radius: 1.15,
   gravity: 24,
   /** Time to 90% of top speed by weight class (seconds), before the acceleration stat. */
-  accelTime90: { light: 2.0, medium: 2.5, heavy: 3.2 },
+  accelTime90: { light: 1.7, medium: 2.1, heavy: 2.7 },
   /** Each acceleration stat point above 3 shaves this many seconds off accelTime90. */
   accelStatStep: 0.15,
   /** Each speed stat point away from 3 changes top speed by this share. */

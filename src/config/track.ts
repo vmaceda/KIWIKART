@@ -35,7 +35,7 @@ export const TRACK = {
     rampLength: 7,
     launchSlope: 0.17,
     landingStraight: 40,
-    maxLaunchSpeed: 30 * 1.32 * 1.1,
+    maxLaunchSpeed: 34 * 1.32 * 1.1,
   },
   placement: {
     itemRowFirst: 60,

@@ -159,7 +159,10 @@ export function detectSignatures(
 /** How rare/memorable each signature is (used for picking and scoring). */
 export const SIGNATURE_RANK: Record<SignatureId, number> = {
   bridgeCrossover: 1.0,
+  verticalLoop: 1.0,
+  spiralLoop: 0.95,
   carousel: 0.9,
+  splitRoad: 0.88,
   jump: 0.85,
   esses: 0.8,
   doubleApex: 0.75,
@@ -179,6 +182,9 @@ export const SIGNATURE_NAMES: Record<SignatureId, string> = {
   bridgeCrossover: 'Bridge Crossover',
   jump: 'Jump',
   tunnelBend: 'Tunnel Bend',
+  spiralLoop: 'Spiral Loop',
+  verticalLoop: '360° Stunt Loop',
+  splitRoad: 'Split Road',
 };
 
 /** Straight runs (cyclic) as [start, length in samples], excluding the start zone. */

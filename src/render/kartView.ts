@@ -106,11 +106,16 @@ export class KartView {
     // Body roll from bank and steering lean; pitch on jumps.
     const lean = -k.steer * Math.min(1, Math.abs(k.speed) / 12) * 0.08;
     this.chassis.rotation.z = lerp(this.chassis.rotation.z, lean + bank * 0.8, Math.min(1, dt * 10));
-    this.chassis.rotation.x = lerp(
-      this.chassis.rotation.x,
-      k.grounded ? 0 : -Math.max(-0.3, Math.min(0.3, k.vy * 0.04)),
-      Math.min(1, dt * 8),
-    );
+    const loopPitch = lerp(k.prevPitch, k.pitch, alpha);
+    if (k.loopIndex >= 0 || Math.abs(k.pitch) > 0.01) {
+      this.chassis.rotation.x = -loopPitch;
+    } else {
+      this.chassis.rotation.x = lerp(
+        this.chassis.rotation.x,
+        k.grounded ? 0 : -Math.max(-0.3, Math.min(0.3, k.vy * 0.04)),
+        Math.min(1, dt * 8),
+      );
+    }
     this.wheelSpin += (k.speed / 0.33) * dt;
     this.front.rotation.x = this.wheelSpin;
     this.rear.rotation.x = this.wheelSpin;

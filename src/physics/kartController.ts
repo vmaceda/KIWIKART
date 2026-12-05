@@ -75,6 +75,17 @@ export interface KartState {
   offroad: boolean;
   wallHit: number; // impact strength this step (0 = none)
   kiwifruit: number;
+  /** Vertical loop state (-1 when on normal road). */
+  loopIndex: number;
+  loopU: number;
+  pitch: number;
+  prevPitch: number;
+  upX: number;
+  upY: number;
+  upZ: number;
+  /** Diverging branch index (-1 when on main spline) and sample hint on branch. */
+  branch: number;
+  branchI: number;
   /** Previous-step pose for render interpolation. */
   prevX: number;
   prevY: number;
@@ -122,6 +133,15 @@ export function makeKartState(track: TrackSpace, s: number, lateral: number): Ka
     offroad: false,
     wallHit: 0,
     kiwifruit: 0,
+    loopIndex: -1,
+    loopU: 0,
+    pitch: 0,
+    prevPitch: 0,
+    upX: 0,
+    upY: 1,
+    upZ: 0,
+    branch: -1,
+    branchI: 0,
     prevX: p.x,
     prevY: p.y,
     prevZ: p.z,
@@ -149,6 +169,14 @@ export function placeKart(k: KartState, track: TrackSpace, s: number, lateral: n
   k.drift.tier = 0;
   k.boostT = 0;
   k.spinT = 0;
+  k.loopIndex = -1;
+  k.loopU = 0;
+  k.pitch = k.prevPitch = 0;
+  k.upX = 0;
+  k.upY = 1;
+  k.upZ = 0;
+  k.branch = -1;
+  k.branchI = 0;
   k.proj.i = track.wrap(Math.floor(s));
   track.project(k.x, k.z, k.proj.i, k.proj);
 }
@@ -176,6 +204,7 @@ export function stepKart(
   k.prevZ = k.z;
   k.prevHeading = k.heading;
   k.prevSlip = k.slip;
+  k.prevPitch = k.pitch;
   k.wallHit = 0;
 
   const S = KART.steer;
@@ -303,6 +332,66 @@ export function stepKart(
   }
   if (spun) k.speed *= Math.exp(-2.2 * dt);
 
+  // --- Vertical 360° loop traversal ---
+  if (k.loopIndex >= 0) {
+    const vl = track.verticalLoops[k.loopIndex];
+    k.speed = Math.max(k.speed, 26); // Guaranteed smooth clear even after an item hit
+    if (k.boostT > 0) k.boostT -= dt;
+    k.proj.lateral = clamp(
+      k.proj.lateral + k.steer * 10 * dt,
+      -(vl.halfW - KART.radius),
+      vl.halfW - KART.radius,
+    );
+    k.loopU += (k.speed * dt) / vl.arcLen;
+    if (k.loopU >= 1) {
+      k.loopIndex = -1;
+      k.loopU = 0;
+      k.pitch = 0;
+      k.upX = 0;
+      k.upY = 1;
+      k.upZ = 0;
+      const exitS = track.wrap(vl.s + Math.round(vl.len));
+      const exitP = track.pointAt(exitS, k.proj.lateral);
+      k.x = exitP.x;
+      k.y = exitP.y;
+      k.z = exitP.z;
+      k.heading = k.velHeading = exitP.heading;
+      k.grounded = true;
+      k.vy = 0;
+      track.project(k.x, k.z, exitS, k.proj);
+    } else {
+      const pose = track.loopPose(k.loopIndex, k.loopU, k.proj.lateral);
+      k.x = pose.x;
+      k.y = pose.y;
+      k.z = pose.z;
+      k.heading = k.velHeading = pose.heading;
+      k.pitch = pose.pitch;
+      k.upX = pose.upX;
+      k.upY = pose.upY;
+      k.upZ = pose.upZ;
+      k.grounded = true;
+      k.vy = 0;
+      k.proj.s = track.wrap(Math.floor(vl.s + k.loopU * vl.len)) + (k.loopU * vl.len) % 1;
+      k.proj.i = track.wrap(Math.floor(k.proj.s));
+    }
+    return ev;
+  }
+
+  // Enter vertical loop when crossing entry pad.
+  if (k.grounded && k.branch < 0 && track.verticalLoops.length > 0) {
+    for (let li = 0; li < track.verticalLoops.length; li++) {
+      const vl = track.verticalLoops[li];
+      const ds = track.delta(vl.s, p.s);
+      if (ds >= 0 && ds <= 3 && Math.abs(p.lateral) <= vl.halfW) {
+        k.loopIndex = li;
+        k.loopU = ds / vl.len;
+        boost(k, 1.8, 1);
+        ev.turbo = 1;
+        break;
+      }
+    }
+  }
+
   // --- Integrate ---
   const vx = Math.sin(k.velHeading) * k.speed + k.knockX;
   const vz = Math.cos(k.velHeading) * k.speed + k.knockZ;
@@ -311,24 +400,84 @@ export function stepKart(
   k.knockZ *= decay;
   k.x += vx * dt;
   k.z += vz * dt;
-  track.project(k.x, k.z, p.i, p);
 
-  // --- Walls (track space) ---
-  const bL = track.barrierLeft(p.i, p.t) - KART.radius;
-  const bR = track.barrierRight(p.i, p.t) - KART.radius;
+  // Enter/exit diverging fork branch.
+  if (k.branch < 0 && track.branches.length > 0) {
+    for (let bi = 0; bi < track.branches.length; bi++) {
+      const b = track.branches[bi];
+      const ds = track.delta(b.startS, p.s);
+      if (ds >= 0 && ds <= 5 && p.lateral < -0.4) {
+        k.branch = bi;
+        k.branchI = 0;
+        break;
+      }
+    }
+  }
+
+  let ground: number;
+  let wallBL: number;
+  let wallBR: number;
+  let wallTx: number;
+  let wallTz: number;
+
+  if (k.branch >= 0) {
+    const biPos = track.projectBranch(k.branch, k.x, k.z, k.branchI, p);
+    k.branchI = Math.floor(biPos);
+    const br = track.branches[k.branch];
+    if (biPos >= br.n - 1.5) {
+      k.branch = -1;
+      track.project(k.x, k.z, br.endS, p);
+      ground = track.height(p.i, p.t, p.lateral);
+      wallBL = track.barrierLeft(p.i, p.t) - KART.radius;
+      wallBR = track.barrierRight(p.i, p.t) - KART.radius;
+      wallTx = track.t.tx[p.i];
+      wallTz = track.t.tz[p.i];
+    } else {
+      const idx = Math.min(br.n - 2, Math.max(0, Math.floor(biPos)));
+      ground = track.branchHeight(k.branch, biPos, p.lateral);
+      wallBL = br.bL[idx] - KART.radius;
+      wallBR = br.bR[idx] - KART.radius;
+      wallTx = br.tx[idx];
+      wallTz = br.tz[idx];
+    }
+  } else {
+    track.project(k.x, k.z, p.i, p);
+    ground = track.height(p.i, p.t, p.lateral);
+    wallBL = track.barrierLeft(p.i, p.t) - KART.radius;
+    wallBR = track.barrierRight(p.i, p.t) - KART.radius;
+    wallTx = track.t.tx[p.i];
+    wallTz = track.t.tz[p.i];
+  }
+
+  // --- Walls (track space, including median split islands) ---
+  const medHalf = k.branch < 0 ? track.medianAt(p.s) : 0;
+  if (medHalf > 0 && Math.abs(p.lateral) < medHalf + KART.radius) {
+    const side = p.lateral >= 0 ? 1 : -1;
+    const limit = side * (medHalf + KART.radius);
+    const push = limit - p.lateral;
+    k.x += wallTz * push;
+    k.z += -wallTx * push;
+    p.lateral = limit;
+    const tangentHeading = Math.atan2(wallTx, wallTz);
+    k.velHeading = wrapAngle(k.velHeading + wrapAngle(tangentHeading - k.velHeading) * 0.45);
+    k.speed *= 0.992;
+  }
+
+  const bL = wallBL;
+  const bR = wallBR;
   if (p.lateral > bL || p.lateral < -bR) {
     const side = p.lateral > bL ? 1 : -1;
     const limit = side > 0 ? bL : -bR;
     // Push back onto the limit along the normal.
     const push = limit - p.lateral;
-    const nx = track.t.tz[p.i];
-    const nz = -track.t.tx[p.i];
+    const nx = wallTz;
+    const nz = -wallTx;
     k.x += nx * push;
     k.z += nz * push;
     p.lateral = limit;
     // Velocity relative to the wall.
-    const tx = track.t.tx[p.i];
-    const tz = track.t.tz[p.i];
+    const tx = wallTx;
+    const tz = wallTz;
     const dirX = Math.sin(k.velHeading) * Math.sign(k.speed || 1);
     const dirZ = Math.cos(k.velHeading) * Math.sign(k.speed || 1);
     const intoWall = (dirX * nx + dirZ * nz) * side; // >0 moving toward this wall
@@ -367,7 +516,6 @@ export function stepKart(
   }
 
   // --- Vertical ---
-  const ground = track.height(p.i, p.t, p.lateral);
   if (k.grounded) {
     // Leaving a jump lip at speed launches the kart.
     if (track.isLip(p.i) && k.speed > 8) {

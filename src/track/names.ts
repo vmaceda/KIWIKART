@@ -42,6 +42,9 @@ const DESCRIPTORS: Record<SignatureId | 'any', string[]> = {
   bridgeCrossover: ['Overpass', 'Crossover', 'Figure Eight'],
   jump: ['Leap', 'Airtime', 'Hop'],
   tunnelBend: ['Tunnel Bend'],
+  spiralLoop: ['Spiral', 'Corkscrew', 'Loopback'],
+  verticalLoop: ['Loop-de-Loop', 'Flip', 'Stunt Loop'],
+  splitRoad: ['Fork', 'Twin Lanes', 'Split'],
 };
 
 const PLACE_TAILS = ['Flats', 'Rise', 'Gully', 'Corner', 'Hill', 'Valley', 'Bend'];

@@ -85,8 +85,22 @@ export class AiDriver {
         } else if (ahead < AI.followGap) followSlow = 0.97;
       }
     }
-    lat = clamp(lat, -t.wR[j] + 1.6, t.wL[j] - 1.6);
-    const target = track.pointAt(j, lat);
+    let target: { x: number; z: number };
+    if (k.branch >= 0) {
+      const br = track.branches[k.branch];
+      const bi = Math.min(br.n - 1, k.branchI + Math.round(Ld / track.sp));
+      target = { x: br.px[bi], z: br.pz[bi] };
+    } else {
+      const medHere = track.medianAt(k.proj.s);
+      const medAhead = track.medianAt(j);
+      const med = Math.max(medHere, medAhead);
+      if (med > 0 && Math.abs(lat) < med + 2.4) {
+        const side = medHere > 0 ? (k.proj.lateral >= 0 ? 1 : -1) : this.laneBias >= 0 ? 1 : -1;
+        lat = side * (med + 2.6);
+      }
+      lat = clamp(lat, -t.wR[j] + 1.6, t.wL[j] - 1.6);
+      target = track.pointAt(j, lat);
+    }
 
     // --- Pure pursuit ---
     const dx = target.x - k.x;
@@ -122,6 +136,7 @@ export class AiDriver {
     const gap = view.myDist - view.playerDist;
     if (gap > AI.paceAheadDistance) vt *= P.aheadSlow;
     else if (gap < -AI.paceBehindDistance) vt *= P.behindFast;
+    if (k.branch >= 0) vt = Math.min(vt, 22);
     if (k.offroad) vt = Math.min(vt, stats.topSpeed);
     let throttle = 1;
     let brake = 0;

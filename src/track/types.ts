@@ -12,7 +12,10 @@ export type SignatureId =
   | 'kink'
   | 'bridgeCrossover'
   | 'jump'
-  | 'tunnelBend';
+  | 'tunnelBend'
+  | 'spiralLoop'
+  | 'verticalLoop'
+  | 'splitRoad';
 
 export type FeatureType =
   | 'itemRow'
@@ -23,7 +26,27 @@ export type FeatureType =
   | 'sheepCrossing'
   | 'cattleStop'
   | 'oneLaneBridge'
-  | 'tractor';
+  | 'tractor'
+  | 'tunnel'
+  | 'verticalLoop'
+  | 'medianSplit'
+  | 'forkSplit';
+
+export interface BranchPath {
+  startS: number;
+  endS: number;
+  n: number;
+  px: Float32Array;
+  py: Float32Array;
+  pz: Float32Array;
+  tx: Float32Array;
+  tz: Float32Array;
+  bank: Float32Array;
+  wL: Float32Array;
+  wR: Float32Array;
+  bL: Float32Array;
+  bR: Float32Array;
+}
 
 export interface Feature {
   type: FeatureType;
@@ -104,6 +127,8 @@ export interface TrackData {
   corners: Corner[];
   /** Pairs of sample indices where the road passes over itself (upper, lower). */
   crossings: { upper: number; lower: number }[];
+  /** Optional diverging road branches that fork and rejoin the main loop. */
+  branches?: BranchPath[];
   minimap: Float32Array;
   decorSeed: string;
   meta: TrackMeta;

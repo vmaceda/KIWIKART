@@ -273,6 +273,99 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       const p = P(ts.wrap(i + 2), f.lateral, 0.03);
       supports.box(3.4, 0.02, f.len, '#4fc3f7', [p.x, p.y, p.z], [0, h, 0]);
     }
+    if (f.type === 'tunnel') {
+      for (let k = 0; k <= f.len; k += 4) {
+        const i = ts.wrap(f.s + k);
+        const h = ts.headingAt(i);
+        const span = t.wL[i] + t.wR[i] + 3.2;
+        const midLat = (t.wL[i] - t.wR[i]) / 2;
+        const c = P(i, midLat);
+        const leftP = P(i, t.wL[i] + 1.2);
+        const rightP = P(i, -t.wR[i] - 1.2);
+        // Timber/rock side pillars & hillside arch roof
+        supports.box(1.8, 6.2, 4.2, '#5d534a', [leftP.x, leftP.y + 3.0, leftP.z], [0, h, 0]);
+        supports.box(1.8, 6.2, 4.2, '#5d534a', [rightP.x, rightP.y + 3.0, rightP.z], [0, h, 0]);
+        supports.box(span + 2.4, 1.6, 4.2, '#4e5d42', [c.x, c.y + 6.4, c.z], [0, h, 0]);
+        supports.box(span - 0.6, 0.35, 0.5, '#795548', [c.x, c.y + 5.5, c.z], [0, h, 0]);
+        if (k % 8 === 0) {
+          // Warm overhead tunnel light & road edge reflectors
+          supports.box(2.2, 0.22, 0.8, '#ffe082', [c.x, c.y + 5.25, c.z], [0, h, 0]);
+          const rl = P(i, t.wL[i] - 0.3, 0.25);
+          const rr = P(i, -t.wR[i] + 0.3, 0.25);
+          supports.box(0.25, 0.35, 0.25, '#ffd54f', [rl.x, rl.y, rl.z], [0, h, 0]);
+          supports.box(0.25, 0.35, 0.25, '#ffd54f', [rr.x, rr.y, rr.z], [0, h, 0]);
+        }
+      }
+    }
+    if (f.type === 'medianSplit') {
+      const medHalf = f.data[0] ?? 1.6;
+      for (let k = 2; k <= f.len - 2; k += 4) {
+        const i = ts.wrap(f.s + k);
+        const h = ts.headingAt(i);
+        const taper = Math.min(1, k / 6, (f.len - k) / 6);
+        const c = P(i, 0);
+        supports.box(medHalf * 2 * taper, 0.45, 4.1, pal.verge, [c.x, c.y + 0.22, c.z], [0, h, 0]);
+        supports.cyl(0.12, 0.14, 1.0, '#795548', [c.x, c.y + 0.7, c.z]);
+        supports.box(0.15, 0.12, 4.1, '#a1887f', [c.x, c.y + 1.0, c.z], [0, h, 0]);
+      }
+    }
+  }
+
+  // --- Vertical 360° Stunt Loops ---
+  if (ts.verticalLoops.length > 0) {
+    const lb = new Builder();
+    for (let li = 0; li < ts.verticalLoops.length; li++) {
+      const vl = ts.verticalLoops[li];
+      const segs = 64;
+      const hw = vl.halfW;
+      for (let s = 0; s < segs; s++) {
+        const u0 = s / segs;
+        const u1 = (s + 1) / segs;
+        const p0L = ts.loopPose(li, u0, hw);
+        const p0R = ts.loopPose(li, u0, -hw);
+        const p1L = ts.loopPose(li, u1, hw);
+        const p1R = ts.loopPose(li, u1, -hw);
+        const v0L = new THREE.Vector3(p0L.x, p0L.y + 0.04, p0L.z);
+        const v0R = new THREE.Vector3(p0R.x, p0R.y + 0.04, p0R.z);
+        const v1L = new THREE.Vector3(p1L.x, p1L.y + 0.04, p1L.z);
+        const v1R = new THREE.Vector3(p1R.x, p1R.y + 0.04, p1R.z);
+        const col = s % 4 < 2 ? road : road2;
+        lb.quad(v0R, v1R, v0L, v1L, col);
+        // Bright side rails
+        const r0L = new THREE.Vector3(p0L.x + p0L.upX * 0.6, p0L.y + p0L.upY * 0.6, p0L.z + p0L.upZ * 0.6);
+        const r1L = new THREE.Vector3(p1L.x + p1L.upX * 0.6, p1L.y + p1L.upY * 0.6, p1L.z + p1L.upZ * 0.6);
+        const r0R = new THREE.Vector3(p0R.x + p0R.upX * 0.6, p0R.y + p0R.upY * 0.6, p0R.z + p0R.upZ * 0.6);
+        const r1R = new THREE.Vector3(p1R.x + p1R.upX * 0.6, p1R.y + p1R.upY * 0.6, p1R.z + p1R.upZ * 0.6);
+        const railCol = s % 2 === 0 ? kerbA : kerbB;
+        lb.quad(v0L, v1L, r0L, r1L, railCol);
+        lb.quad(r0R, r1R, v0R, v1R, railCol);
+      }
+      // Entry boost chevrons on the approach
+      const h = ts.headingAt(ts.wrap(vl.s));
+      const ep = P(ts.wrap(vl.s + 1), 0, 0.05);
+      supports.box(4.2, 0.05, 4.0, '#29b6f6', [ep.x, ep.y, ep.z], [0, h, 0]);
+      supports.box(2.8, 0.07, 2.2, '#ffb300', [ep.x, ep.y + 0.02, ep.z], [0, h, 0]);
+    }
+    group.add(
+      new THREE.Mesh(lb.build(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
+    );
+  }
+
+  // --- Diverging Fork-Split Branches ---
+  if (t.branches && t.branches.length > 0) {
+    const brBuilder = new Builder();
+    for (const br of t.branches) {
+      const PB = (i: number, lat: number, lift = 0) =>
+        new THREE.Vector3(br.px[i] + br.tz[i] * lat, br.py[i] + lift, br.pz[i] - br.tx[i] * lat);
+      for (let i = 0; i < br.n - 1; i++) {
+        const j = i + 1;
+        const rCol = i % 24 < 12 ? road : road2;
+        brBuilder.quad(PB(i, -br.bR[i], 0.02), PB(j, -br.bR[j], 0.02), PB(i, -br.wR[i], 0.02), PB(j, -br.wR[j], 0.02), verge);
+        brBuilder.quad(PB(i, -br.wR[i], 0.02), PB(j, -br.wR[j], 0.02), PB(i, br.wL[i], 0.02), PB(j, br.wL[j], 0.02), rCol);
+        brBuilder.quad(PB(i, br.wL[i], 0.02), PB(j, br.wL[j], 0.02), PB(i, br.bL[i], 0.02), PB(j, br.bL[j], 0.02), verge);
+      }
+    }
+    group.add(new THREE.Mesh(brBuilder.build(), sceneryVC()));
   }
   const supportMesh = new THREE.Mesh(supports.build(), toonVC());
   group.add(supportMesh);

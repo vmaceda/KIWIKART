@@ -44,6 +44,23 @@ export class ChaseCamera {
     const h = k.prevHeading + wrapAngle(k.heading - k.prevHeading) * alpha;
     if (this.mode === 'intro') return this.intro(dt, x, y, z);
     if (this.mode === 'orbit') return this.orbit(dt, x, y, z);
+    if (k.loopIndex >= 0) {
+      const pitch = lerp(k.prevPitch, k.pitch, alpha);
+      const cp = Math.cos(pitch);
+      const sp = Math.sin(pitch);
+      const fwd = new THREE.Vector3(cp * Math.sin(h), sp, cp * Math.cos(h));
+      const upVec = new THREE.Vector3(k.upX, k.upY, k.upZ).normalize();
+      const want = new THREE.Vector3(x, y, z).addScaledVector(fwd, -7.2).addScaledVector(upVec, 3.0);
+      const lookWant = new THREE.Vector3(x, y, z).addScaledVector(fwd, 4.0).addScaledVector(upVec, 0.9);
+      this.pos.lerp(want, damp(12, dt));
+      this.look.lerp(lookWant, damp(16, dt));
+      this.cam.up.lerp(upVec, damp(12, dt)).normalize();
+      this.cam.position.copy(this.pos);
+      this.cam.lookAt(this.look);
+      this.cam.updateProjectionMatrix();
+      return;
+    }
+    this.cam.up.lerp(new THREE.Vector3(0, 1, 0), damp(10, dt)).normalize();
     const speedShare = clamp(Math.abs(k.speed) / topSpeed, 0, 1.4);
     // Yaw follows travel direction with a drift swing.
     const targetYaw = h + k.slip * 0.45 + (k.speed < -1 ? 0 : 0);

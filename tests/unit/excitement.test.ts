@@ -1,0 +1,101 @@
+import { describe, it, expect } from 'vitest';
+import { AiDriver } from '../../src/ai/driver';
+import { speedProfile } from '../../src/ai/speedProfile';
+import { LICENCES } from '../../src/config/classes';
+import { SIM_DT } from '../../src/core/loop';
+import { emptyInput, makeKartState, makeStats, stepKart } from '../../src/physics/kartController';
+import { TrackSpace } from '../../src/physics/trackSpace';
+import { generateTrack } from '../../src/track/generator';
+import { makeSeedCode } from '../../src/track/seedCode';
+import { Rng } from '../../src/core/rng';
+import type { FeatureType } from '../../src/track/types';
+
+describe('Excitement features: loops, tunnels, split roads & faster karts', () => {
+  it('boosts licence top speeds by ~12%', () => {
+    expect(LICENCES.learner.topSpeed).toBe(25);
+    expect(LICENCES.restricted.topSpeed).toBe(29);
+    expect(LICENCES.full.topSpeed).toBe(34);
+    expect(LICENCES.northern.topSpeed).toBe(34);
+  });
+
+  it('procedurally generates vertical loops, tunnels, median splits, and fork splits across seeds', () => {
+    const rng = new Rng('excitement-sweep');
+    const seen = new Set<FeatureType>();
+    for (let i = 0; i < 30; i++) {
+      const code = makeSeedCode('farm', 'medium', () => rng.next());
+      const { track } = generateTrack(code);
+      for (const f of track.features) seen.add(f.type);
+    }
+    expect(seen.has('verticalLoop')).toBe(true);
+    expect(seen.has('tunnel')).toBe(true);
+    expect(seen.has('medianSplit')).toBe(true);
+    expect(seen.has('forkSplit')).toBe(true);
+  });
+
+  it('traverses a vertical 360° loop upside-down and exits cleanly', () => {
+    const rng = new Rng('loop-find');
+    let foundTrack = null;
+    for (let i = 0; i < 40; i++) {
+      const { track } = generateTrack(makeSeedCode('farm', 'medium', () => rng.next()));
+      if (track.features.some((f) => f.type === 'verticalLoop')) {
+        foundTrack = track;
+        break;
+      }
+    }
+    expect(foundTrack).not.toBeNull();
+    const space = new TrackSpace(foundTrack!);
+    const vl = space.verticalLoops[0];
+    const k = makeKartState(space, vl.s + 0.5, 0);
+    k.speed = 18; // Even below lock speed, entry boost + min speed lock clears it
+    const stats = makeStats(29, 'medium', { spd: 3, acc: 3, hdl: 3, wt: 3, off: 3 });
+    const inp = { ...emptyInput(), throttle: 1 };
+
+    let sawUpsideDown = false;
+    for (let step = 0; step < 360; step++) {
+      stepKart(k, inp, stats, space, SIM_DT);
+      if (k.upY < -0.5) sawUpsideDown = true;
+      if (step > 20 && k.loopIndex < 0) break;
+    }
+    expect(sawUpsideDown).toBe(true);
+    expect(k.loopIndex).toBe(-1);
+    expect(k.upY).toBe(1);
+    expect(Number.isFinite(k.x + k.y + k.z)).toBe(true);
+  });
+
+  it('keeps karts out of medianSplit central islands and supports forkSplit branches', () => {
+    const rng = new Rng('split-find');
+    let medianTrack = null;
+    let forkTrack = null;
+    for (let i = 0; i < 60 && (!medianTrack || !forkTrack); i++) {
+      const { track } = generateTrack(makeSeedCode('farm', 'medium', () => rng.next()));
+      if (!medianTrack && track.features.some((f) => f.type === 'medianSplit')) medianTrack = track;
+      if (!forkTrack && track.branches && track.branches.length > 0) forkTrack = track;
+    }
+    expect(medianTrack).not.toBeNull();
+    expect(forkTrack).not.toBeNull();
+
+    const mSpace = new TrackSpace(medianTrack!);
+    const ms = mSpace.medianSplits[0];
+    const mk = makeKartState(mSpace, ms.s + 12, 0.2);
+    mk.speed = 25;
+    const stats = makeStats(29, 'medium', { spd: 3, acc: 3, hdl: 3, wt: 3, off: 3 });
+    stepKart(mk, { ...emptyInput(), throttle: 1 }, stats, mSpace, SIM_DT);
+    expect(Math.abs(mk.proj.lateral)).toBeGreaterThanOrEqual(ms.halfGap);
+
+    const fSpace = new TrackSpace(forkTrack!);
+    const br = fSpace.branches[0];
+    const fk = makeKartState(fSpace, br.startS + 1, -2.5);
+    fk.speed = 25;
+    const prof = speedProfile(fSpace.t, 29, 14, 13);
+    const ai = new AiDriver('ace', 0.8, new Rng('fork-ai'), prof);
+    let enteredBranch = false;
+    for (let s = 0; s < 1200; s++) {
+      const inp = ai.think(fk, stats, fSpace, { myDist: 0, playerDist: 0, pace: 'off', others: [] }, SIM_DT);
+      stepKart(fk, inp, stats, fSpace, SIM_DT);
+      if (fk.branch >= 0) enteredBranch = true;
+      if (enteredBranch && fk.branch < 0) break;
+    }
+    expect(enteredBranch).toBe(true);
+    expect(fk.branch).toBe(-1);
+  });
+});

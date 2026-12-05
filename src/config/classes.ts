@@ -12,21 +12,21 @@ export interface LicenceDef {
 }
 
 export const LICENCES: Record<LicenceId, LicenceDef> = {
-  learner: { id: 'learner', name: 'Learner', badge: 'L', topSpeed: 22, aiSkill: 0.55, mirrored: false },
+  learner: { id: 'learner', name: 'Learner', badge: 'L', topSpeed: 25, aiSkill: 0.55, mirrored: false },
   restricted: {
     id: 'restricted',
     name: 'Restricted',
     badge: 'R',
-    topSpeed: 26,
+    topSpeed: 29,
     aiSkill: 0.78,
     mirrored: false,
   },
-  full: { id: 'full', name: 'Full Licence', badge: 'F', topSpeed: 30, aiSkill: 0.93, mirrored: false },
+  full: { id: 'full', name: 'Full Licence', badge: 'F', topSpeed: 34, aiSkill: 0.93, mirrored: false },
   northern: {
     id: 'northern',
     name: 'Northern Hemisphere',
     badge: 'N',
-    topSpeed: 30,
+    topSpeed: 34,
     aiSkill: 0.93,
     mirrored: true,
   },

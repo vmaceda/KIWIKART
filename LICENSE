@@ -1,4 +1,33 @@
-All rights reserved, pending the owner's choice of licence.
+Kiwi Kart Proprietary License (All Rights Reserved)
 
-The licence for Kiwi Kart has not been chosen yet. Until it is, no permission is granted to copy,
-modify or distribute this code. Third-party components keep their own licences (see CREDITS.md).
+Copyright (c) 2026 vmaceda. All rights reserved.
+
+This software, including its source code, compiled builds, procedural
+generators, 3D models, audio tracks, and documentation (collectively, the
+"Software"), is proprietary to the copyright holder.
+
+1. No Redistribution or Paid Distribution
+   No person or entity may copy, reproduce, publish, host, sell, rent, lease,
+   sublicense, monetize, bundle, or otherwise distribute the Software or any
+   derivative work—in whole or in part, whether for a fee or free of charge—
+   without prior written permission and an explicit commercial license from
+   the copyright holder.
+
+2. Exclusive Commercial Rights
+   The copyright holder retains sole and exclusive control over all paid
+   distribution, commercial licensing, app store publishing, web monetization,
+   and derivative commercial products. Viewing this repository does not grant
+   any license to use, modify, redistribute, or commercially exploit the
+   Software.
+
+3. Third-Party Components
+   Third-party libraries and fonts bundled with or referenced by the Software
+   remain subject to their own respective licenses (see CREDITS.md), including
+   Three.js (MIT) and the Fredoka font (SIL Open Font License 1.1).
+
+4. Disclaimer
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY
+   ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE.

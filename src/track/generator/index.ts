@@ -16,6 +16,7 @@ import {
   placeStart,
   type Draft,
 } from '../geometry';
+import { placeExcitementFeatures } from '../excitement';
 import { detectCorners, detectSignatures, placeJump } from '../features';
 import { buildMinimap } from '../minimap';
 import { trackName } from '../names';
@@ -178,10 +179,11 @@ function finalise(
   // Keep the start zone clear of hazards and items.
   occ.take(0, 50);
   occ.take(d.n, 50);
+  const excite = placeExcitementFeatures(d, new Rng(`${seed}|excite`), occ);
   const hazards = placeHazards(d, streams.hazards, biome.hazards, occ, c.jump);
   const line = computeRacingLine(d);
   const items = placeItems(d, streams.items, occ, line.offset);
-  const features: Feature[] = [...(c.jump ? [c.jump] : []), ...hazards, ...items];
+  const features: Feature[] = [...(c.jump ? [c.jump] : []), ...excite.features, ...hazards, ...items];
   if (d.crossings.length)
     features.push({
       type: 'bridge',
@@ -239,6 +241,7 @@ function finalise(
     landmarks,
     corners: c.corners,
     crossings: d.crossings,
+    branches: excite.branches.length ? excite.branches : undefined,
     minimap: buildMinimap(d.x, d.z, d.n),
     decorSeed: `${seed}|decor2`,
     meta: {
@@ -259,7 +262,10 @@ function finalise(
 
 const RANKS: Record<SignatureId, number> = {
   bridgeCrossover: 9,
+  verticalLoop: 10,
+  spiralLoop: 9,
   carousel: 8,
+  splitRoad: 8,
   jump: 7,
   esses: 6,
   doubleApex: 5,
@@ -272,7 +278,7 @@ const rankOf = (id: SignatureId) => RANKS[id];
 
 /** Arrays to transfer (not copy) when posting from the worker. */
 export function transferables(t: TrackData): ArrayBuffer[] {
-  return [
+  const bufs: ArrayBuffer[] = [
     t.px,
     t.py,
     t.pz,
@@ -289,4 +295,21 @@ export function transferables(t: TrackData): ArrayBuffer[] {
     t.lineRadius,
     t.minimap,
   ].map((a) => a.buffer as ArrayBuffer);
+  if (t.branches) {
+    for (const b of t.branches) {
+      bufs.push(
+        b.px.buffer as ArrayBuffer,
+        b.py.buffer as ArrayBuffer,
+        b.pz.buffer as ArrayBuffer,
+        b.tx.buffer as ArrayBuffer,
+        b.tz.buffer as ArrayBuffer,
+        b.bank.buffer as ArrayBuffer,
+        b.wL.buffer as ArrayBuffer,
+        b.wR.buffer as ArrayBuffer,
+        b.bL.buffer as ArrayBuffer,
+        b.bR.buffer as ArrayBuffer,
+      );
+    }
+  }
+  return bufs;
 }

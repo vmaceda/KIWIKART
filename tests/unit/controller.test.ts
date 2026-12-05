@@ -30,7 +30,7 @@ function run(
 }
 
 describe('arcade kart controller', () => {
-  it('reaches 90% of top speed in about 2.5 s (medium class)', () => {
+  it('reaches 90% of top speed in about 2.1 s (medium class)', () => {
     const stats = makeStats(30, 'medium', { spd: 3, acc: 3, hdl: 3, wt: 3, off: 3 });
     const k = makeKartState(ts, start - 40, 0);
     let t = 0;
@@ -38,8 +38,8 @@ describe('arcade kart controller', () => {
       stepKart(k, { ...emptyInput(), throttle: 1 }, stats, ts, SIM_DT);
       t += SIM_DT;
     }
-    expect(t).toBeGreaterThan(2.2);
-    expect(t).toBeLessThan(2.8);
+    expect(t).toBeGreaterThan(1.8);
+    expect(t).toBeLessThan(2.5);
   });
 
   it('light karts accelerate faster than heavy ones', () => {

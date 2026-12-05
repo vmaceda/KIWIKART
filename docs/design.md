@@ -49,5 +49,5 @@ Learner 22 m/s, Restricted 26 m/s, Full 30 m/s top speed (see `config/classes.ts
 ## Release gates (not done)
 
 - [ ] Cultural review by a Māori cultural advisor completed (human task).
-- [ ] Licence chosen by the owner.
+- [x] Licence chosen by the owner.
 - [ ] Checked on a real phone.
