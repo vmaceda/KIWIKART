@@ -48,11 +48,11 @@ Bump `BUILD` in `src/core/build.ts` with every change (shown on the title screen
 | Driving | `physics/trackSpace.ts`, `kartController.ts` |
 | Race | `race/raceSim.ts`, `headless.ts`, `trackFeatures.ts` (pads, cattle stops), `hazards.ts` (sheep, tractor); `ai/driver.ts`, `speedProfile.ts`; `items/itemSystem.ts`, `aiTactics.ts`, `types.ts` |
 | Look | `render/itemViews.ts`, `hazardViews.ts`, `scene.ts`, `toonMaterials.ts`, `meshKit.ts`, `kartView.ts`, `camera.ts`, `effects.ts`, `idleScene.ts`; `characters/builders/*`; `karts/bodies.ts` |
-| Sound | `audio/synth.ts`, `engine.ts`, `sfx.ts`, `raceAudio.ts`, `music/*` |
+| Sound | `audio/synth.ts`, `engine.ts`, `sfx.ts`, `raceAudio.ts`, `taunts.ts` (voice lines + director), `music/*` |
 | UI | `ui/hud/hud.ts`, `ui/hud/itemIcons.ts`, `ui/menus/*`, `ui/strings.ts`, `ui/glossary.ts`, `ui/portraits.ts` |
 | Input | `input/keyboard.ts`, `gamepad.ts`, `touch.ts`, `index.ts` |
 | PWA | `public/manifest.webmanifest`, `public/icons/*`, `src/sw-template.js` (vite plugin in vite.config.ts writes dist/sw.js with a precache list; cache name follows BUILD) |
-| Tools | `tools/seed-sweep.ts`, `track-gallery.ts`, `sim-races.ts`; `dev/play.mjs` (scripted playthrough, screenshots to dev/shots) |
+| Tools | `tools/seed-sweep.ts`, `track-gallery.ts`, `sim-races.ts`, `make-taunts.py` (voice clips); `dev/play.mjs` (scripted playthrough, screenshots to dev/shots) |
 
 ## Conventions
 

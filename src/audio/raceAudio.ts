@@ -5,7 +5,12 @@ import { EngineVoice } from './engine';
 import { MusicPlayer, PODIUM_TRACK, TITLE_TRACK, pickRaceTrack, type RaceMusicContext } from './musicPlayer';
 import { sfx } from './sfx';
 import { synth } from './synth';
-import { CHARACTERS } from '../characters/registry';
+import { CHARACTERS, type CharacterId } from '../characters/registry';
+import { TAUNTS, type TauntLine } from './taunts';
+
+/** Voice level on the sfx bus, and how far the music dips under a line. */
+const VOICE_GAIN = 0.95;
+const MUSIC_DUCK = 0.45;
 
 export class RaceAudio {
   private player: EngineVoice | null = null;
@@ -13,6 +18,9 @@ export class RaceAudio {
   readonly music = new MusicPlayer();
   private paused = false;
   private lastPlace = 0;
+  private voiceBufs = new Map<string, AudioBuffer>();
+  private voiceLoading = new Set<string>();
+  private voice: AudioBufferSourceNode | null = null;
 
   private get ok(): boolean {
     return !!synth.ctx && !synth.muted;
@@ -43,7 +51,63 @@ export class RaceAudio {
     this.playRandomRaceTrack(undefined, ctx);
   }
 
+  /** Fetches and decodes the taunt clips for the racers in this race. Missing clips are skipped quietly. */
+  preloadTaunts(characters: readonly CharacterId[]): void {
+    const ctx = synth.ctx;
+    if (!ctx || typeof fetch === 'undefined') return;
+    for (const id of new Set(characters)) {
+      for (const line of TAUNTS[id]) {
+        const url = line.file;
+        if (this.voiceBufs.has(url) || this.voiceLoading.has(url)) continue;
+        this.voiceLoading.add(url);
+        fetch(url)
+          .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.statusText))))
+          .then((b) => ctx.decodeAudioData(b))
+          .then((buf) => this.voiceBufs.set(url, buf))
+          .catch(() => {})
+          .finally(() => this.voiceLoading.delete(url));
+      }
+    }
+  }
+
+  /** Plays a taunt over the music. Returns false when sound is off or the clip is not loaded yet. */
+  taunt(line: TauntLine): boolean {
+    if (!this.ok || this.paused || !synth.ctx) return false;
+    const buf = this.voiceBufs.get(line.file);
+    if (!buf) return false;
+    this.stopVoice();
+    const ctx = synth.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = VOICE_GAIN;
+    src.connect(g);
+    g.connect(synth.sfx);
+    src.onended = () => {
+      if (this.voice !== src) return;
+      this.voice = null;
+      this.music.setDuck(1);
+    };
+    this.voice = src;
+    this.music.setDuck(MUSIC_DUCK);
+    src.start();
+    return true;
+  }
+
+  private stopVoice(): void {
+    const v = this.voice;
+    this.voice = null;
+    this.music.setDuck(1);
+    if (!v) return;
+    try {
+      v.stop();
+    } catch {
+      /* already stopped */
+    }
+  }
+
   stopRace(): void {
+    this.stopVoice();
     this.player?.stop();
     this.player = null;
     for (const v of this.ai) v.stop();
@@ -53,6 +117,7 @@ export class RaceAudio {
 
   setPaused(p: boolean): void {
     this.paused = p;
+    if (p) this.stopVoice();
     this.music.setPaused(p);
     if (synth.ctx) synth.master.gain.setTargetAtTime(p || synth.muted ? 0 : 1, synth.ctx.currentTime, 0.05);
   }

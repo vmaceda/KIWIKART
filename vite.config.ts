@@ -1,8 +1,20 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 /** The build label, read from src/core/build.ts so the service worker cache follows it. */
 const BUILD = /BUILD = '([^']+)'/.exec(readFileSync('src/core/build.ts', 'utf8'))![1];
+
+/** Every taunt clip under public/audio/taunts, as site-relative paths. */
+function tauntFiles(): string[] {
+  const root = 'public/audio/taunts';
+  return readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .flatMap((d) =>
+      readdirSync(`${root}/${d.name}`)
+        .filter((f) => f.endsWith('.mp3'))
+        .map((f) => `audio/taunts/${d.name}/${f}`),
+    );
+}
 
 /**
  * Emits sw.js into the build with a precache list of every emitted file, so the game plays offline
@@ -28,6 +40,7 @@ function serviceWorker(): Plugin {
         'audio/Grand_Prix_Funk.mp3',
         'audio/Volcanic_Knockout.mp3',
         'audio/Alpine_Chime.mp3',
+        ...tauntFiles(),
         ...files,
       ];
       const src = readFileSync('src/sw-template.js', 'utf8')

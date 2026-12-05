@@ -26,6 +26,9 @@ import type { KartBodyId } from '../karts/bodies';
 import type { Hud } from '../ui/hud/hud';
 import { AFTER_RESCUE, CALLOUTS } from '../ui/strings';
 import type { RaceAudio } from '../audio/raceAudio';
+import { TauntDirector, type TauntView } from '../audio/taunts';
+import { CHARACTERS } from '../characters/registry';
+import { itemIndex } from '../items/itemSystem';
 import { attachRaceExtras, type RaceExtras } from './raceExtras';
 
 export type RaceMode = 'quick' | 'gp' | 'knockout' | 'timeTrial';
@@ -60,7 +63,7 @@ export interface SessionContext {
   hud: Hud;
   debug: DebugOverlay;
   audio: RaceAudio;
-  settings: { reducedMotion: boolean; captions: boolean };
+  settings: { reducedMotion: boolean; captions: boolean; taunts: boolean };
 }
 
 export class RaceSession {
@@ -68,6 +71,8 @@ export class RaceSession {
   track!: TrackData;
   private meshes!: TrackMeshes;
   private views: KartView[] = [];
+  private taunts = new TauntDirector();
+  private tauntView!: TauntView;
   private camera!: ChaseCamera;
   readonly effects = new Effects();
   private loop: FixedLoop;
@@ -113,6 +118,21 @@ export class RaceSession {
       knockout: mode === 'knockout',
       seed: `${setup.code}|${setup.licence}`,
     });
+    this.taunts.reset();
+    const sim = this.sim;
+    const boostItem = itemIndex('flatWhite');
+    this.tauntView = {
+      player: sim.player.index,
+      karts: sim.karts.length,
+      get time() {
+        return sim.time;
+      },
+      placeOf: (i) => sim.karts[i].place,
+      characterOf: (i) => sim.karts[i].character,
+      kartAtPlace: (p) => sim.karts.find((k) => k.place === p)?.index ?? -1,
+      isBoostItem: (d) => d === boostItem,
+    };
+    if (this.ctx.settings.taunts) this.ctx.audio.preloadTaunts(sim.karts.map((k) => k.character));
     for (const k of this.sim.karts) {
       const v = new KartView(k.character, k.isPlayer ? (setup.body ?? 'farmUte') : 'farmUte');
       this.views.push(v);
@@ -327,6 +347,11 @@ export class RaceSession {
         break;
     }
     if (e.type === 'spin' || e.type === 'custom') this.extras?.onEvent(e);
+    if (this.ctx.settings.taunts) {
+      const pick = this.taunts.onEvent(e, this.tauntView);
+      if (pick && audio.taunt(pick.line))
+        hud.captionText(`${CHARACTERS[pick.character].name}: ${pick.line.text}`, 2.5);
+    }
   }
 
   private render(alpha: number, dt: number): void {

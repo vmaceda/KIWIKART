@@ -475,6 +475,11 @@ export class Menus {
           () => !s.muted,
           (v) => (s.muted = !v),
         ),
+        toggle(
+          'Character taunts',
+          () => s.taunts,
+          (v) => (s.taunts = v),
+        ),
         h(
           'div',
           { class: 'setting' },

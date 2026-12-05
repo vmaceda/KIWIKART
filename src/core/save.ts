@@ -16,6 +16,8 @@ export interface Settings {
   steeringAssist: boolean;
   reducedMotion: boolean;
   captions: boolean;
+  /** Character voice taunts during races. */
+  taunts: boolean;
   pace: PaceMode;
 }
 
@@ -50,6 +52,7 @@ export const DEFAULT_SAVE: SaveData = {
     steeringAssist: false,
     reducedMotion: false,
     captions: true,
+    taunts: true,
     pace: 'mild',
   },
   lastDriver: 'kiri',

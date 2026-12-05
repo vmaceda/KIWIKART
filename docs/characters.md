@@ -21,4 +21,24 @@ All are native animals or original characters; none is a real person or a famous
 Stats (spd, acc, hdl, wt, off) are in `characters/registry.ts` and feed `makeStats` in the controller.
 Personalities live in `config/ai.ts` (line bias, aggression, item timing, mistakes).
 
+## Voice taunts
+
+Each character has six voiced lines, one per race moment: start, overtake, hit, boost, win, ouch.
+Lines and clip paths are in `src/audio/taunts.ts`; clips are in `public/audio/taunts/<id>/`.
+`TauntDirector` picks at most one line per race event, with a shared cooldown (one voice at a time),
+a 20 s no-repeat window per line, and chance rolls from `uiRandom` (never a sim stream). Who speaks:
+
+| Event | Speaker |
+|---|---|
+| GO | player, start |
+| Player gains a place | player, overtake |
+| Player loses a place | the rival who passed, overtake |
+| Player spun by a rival's item | that rival, hit (or player, ouch) |
+| Player's item spins a rival | player, hit |
+| Drift turbo tier 3 or Flat White | player, boost |
+| First kart over the line | winner, win (always plays) |
+
+Music ducks under a line; the voice rides the sound effects bus, and the line is captioned.
+Settings has a "Character taunts" toggle (`settings.taunts`, default on).
+
 Kart body: Farm Ute (`karts/bodies.ts`). Other bodies are Phase 7.
