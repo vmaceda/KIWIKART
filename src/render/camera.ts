@@ -53,14 +53,14 @@ export class ChaseCamera {
       const trueUp = new THREE.Vector3().crossVectors(back, right).normalize();
       const fwd = back.clone().negate();
 
-      const want = new THREE.Vector3(x, y, z).addScaledVector(back, 7.5).addScaledVector(trueUp, 2.8);
-      this.pos.lerp(want, damp(14, dt));
+      const want = new THREE.Vector3(x, y, z).addScaledVector(back, 5.8).addScaledVector(trueUp, 2.5);
+      this.pos.lerp(want, damp(16, dt));
       this.cam.position.copy(this.pos);
 
       const basis = new THREE.Matrix4().makeBasis(right, trueUp, back);
       const targetQ = new THREE.Quaternion().setFromRotationMatrix(basis);
-      this.cam.quaternion.slerp(targetQ, damp(14, dt));
-      this.look.set(x, y, z).addScaledVector(fwd, 5.0);
+      this.cam.quaternion.slerp(targetQ, damp(16, dt));
+      this.look.set(x, y, z).addScaledVector(fwd, 6.0);
       this.cam.up.set(0, 1, 0);
       this.cam.updateProjectionMatrix();
       return;

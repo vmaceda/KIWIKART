@@ -57,7 +57,7 @@ describe('Excitement features: loops, tunnels, split roads & faster karts', () =
     const cam = new ChaseCamera(new PerspectiveCamera(62, 16 / 9, 0.2, 1600), space);
 
     let sawUpsideDown = false;
-    for (let step = 0; step < 360; step++) {
+    for (let step = 0; step < 1200; step++) {
       stepKart(k, inp, stats, space, SIM_DT);
       cam.update(k, 1, SIM_DT, 29);
       expect(Number.isFinite(cam.cam.position.x + cam.cam.position.y + cam.cam.position.z)).toBe(true);

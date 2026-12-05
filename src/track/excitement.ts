@@ -134,7 +134,7 @@ export function placeExcitementFeatures(
     if (kind === 'verticalLoop') {
       const double = rng.chance(0.35);
       const loops = double ? 2 : 1;
-      const len = double ? 28 : 16;
+      const len = double ? 72 : 36;
       const s = findSpan(d, rng, occ, len, 1 / 240, true);
       if (s < 0) continue;
       occ.take(s + Math.floor(len / 2), Math.floor(len / 2) + 14);
@@ -144,7 +144,7 @@ export function placeExcitementFeatures(
         s,
         len,
         lateral: 0,
-        data: [9.5, 4.6, halfW, loops],
+        data: [16, 14, halfW, loops],
       });
     } else if (kind === 'skyDrop') {
       const len = 36;

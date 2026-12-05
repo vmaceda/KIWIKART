@@ -75,8 +75,8 @@ export class TrackSpace {
           this.ramp[(f.s + k) % t.n] = u * u * peak;
         }
       } else if (f.type === 'verticalLoop') {
-        const radius = f.data[0] ?? 9.5;
-        const cork = f.data[1] ?? 4.6;
+        const radius = f.data[0] ?? 16;
+        const cork = f.data[1] ?? 14;
         const halfW = f.data[2] ?? 6.2;
         const loops = f.data[3] ?? 1;
         this.verticalLoops.push({
@@ -275,11 +275,11 @@ export class TrackSpace {
     const localU = u >= 1 ? 1 : rawPhase - Math.floor(rawPhase);
     const theta = localU * Math.PI * 2;
     const R = vl.radius;
-    const fwd = u * chord + R * 1.15 * Math.sin(theta);
+    const fwd = u * chord + R * 0.95 * Math.sin(theta);
     const height = R * (1 - Math.cos(theta));
     const latShift = vl.cork * Math.sin(Math.PI * localU);
 
-    const dFwd = chord + R * 1.15 * Math.PI * 2 * loops * Math.cos(theta);
+    const dFwd = chord + R * 0.95 * Math.PI * 2 * loops * Math.cos(theta);
     const dY = R * Math.PI * 2 * loops * Math.sin(theta);
     const dLen = Math.hypot(dFwd, dY) || 1;
     const tFwd = dFwd / dLen;

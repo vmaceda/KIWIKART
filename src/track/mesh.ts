@@ -351,8 +351,8 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
   if (ts.verticalLoops.length > 0) {
     const lb = new Builder();
     const loopStruct = new MeshKit();
-    const spineCol = C('#37474f');
-    const trussCol = C('#546e7a');
+    const spineCol = C('#90a4ae');
+    const trussCol = C('#b0bec5');
     for (let li = 0; li < ts.verticalLoops.length; li++) {
       const vl = ts.verticalLoops[li];
       const segs = 64 * vl.loops;
@@ -412,7 +412,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
             hw * 2 + 0.6,
             0.25,
             0.25,
-            '#546e7a',
+            '#b0bec5',
             [mid0.x - mid0.upX * 0.4, mid0.y - mid0.upY * 0.4, mid0.z - mid0.upZ * 0.4],
           );
         }
