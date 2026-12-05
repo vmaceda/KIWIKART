@@ -1,5 +1,6 @@
 /** Save data in localStorage with a schema version and migrations. */
 import type { CharacterId } from '../characters/registry';
+import type { KartBodyId } from '../karts/bodies';
 import type { LengthClass, LicenceId } from '../config/classes';
 import type { PaceMode } from '../config/ai';
 
@@ -22,11 +23,15 @@ export interface SaveData {
   version: number;
   settings: Settings;
   lastDriver: CharacterId;
+  lastBody: KartBodyId;
   lastLicence: LicenceId;
   lastLength: LengthClass;
   kiwifruitBank: number;
   favourites: { code: string; name: string }[];
   bestTimes: Record<string, number>;
+  ghosts: Record<string, number[]>;
+  dailyDone: Record<string, number>;
+  cupWins: number;
   unlocked: string[];
   racesRun: number;
 }
@@ -45,11 +50,15 @@ export const DEFAULT_SAVE: SaveData = {
     pace: 'mild',
   },
   lastDriver: 'kiri',
+  lastBody: 'farmUte',
   lastLicence: 'restricted',
   lastLength: 'medium',
   kiwifruitBank: 0,
   favourites: [],
   bestTimes: {},
+  ghosts: {},
+  dailyDone: {},
+  cupWins: 0,
   unlocked: [],
   racesRun: 0,
 };

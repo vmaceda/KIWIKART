@@ -4,13 +4,14 @@
  */
 import { availableBiomes, type BiomeId } from './biomes/registry';
 import type { CharacterId } from './characters/registry';
+import type { KartBodyId } from './karts/bodies';
 import type { LengthClass, LicenceId } from './config/classes';
 import { loadSave, writeSave, type SaveData, type Settings } from './core/save';
-import { uiRandom } from './core/rng';
+import { Rng, uiRandom } from './core/rng';
 import { DebugOverlay } from './debug/overlay';
 import { InputHub } from './input';
 import { TouchControls } from './input/touch';
-import { RaceSession, type RaceResult, type RaceSetup } from './modes/raceSession';
+import { RaceSession, type RaceMode, type RaceResult, type RaceSetup } from './modes/raceSession';
 import { createScene, type SceneBundle } from './render/scene';
 import { makeSeedCode, parseSeedCode } from './track/seedCode';
 import { Hud } from './ui/hud/hud';
@@ -21,6 +22,7 @@ import { RaceAudio } from './audio/raceAudio';
 import { synth } from './audio/synth';
 import { sfx } from './audio/sfx';
 import { buildIdleScene, type IdleScene } from './render/idleScene';
+import { buildPodiumScene, type PodiumScene } from './render/podiumScene';
 import { FAREWELL } from './ui/strings';
 
 export class App {
@@ -36,6 +38,17 @@ export class App {
   private lastResult: RaceResult | null = null;
   private touch: TouchControls;
   private idle: IdleScene | null = null;
+  private podium: PodiumScene | null = null;
+  private gp: {
+    race: number;
+    total: number;
+    scores: Record<string, number>;
+    biome: BiomeId | 'surprise';
+    licence: LicenceId;
+    length: LengthClass;
+    driver: CharacterId;
+    body: KartBodyId;
+  } | null = null;
   private busy = false;
 
   constructor(private root: HTMLElement) {
@@ -101,26 +114,89 @@ export class App {
     return {
       quickRace: (o: {
         driver: CharacterId;
+        body: KartBodyId;
         biome: BiomeId | 'surprise';
         licence: LicenceId;
         length: LengthClass;
+        mode: RaceMode;
       }) => {
         const biomes = availableBiomes();
         const biome = o.biome === 'surprise' ? biomes[Math.floor(uiRandom() * biomes.length)].id : o.biome;
         this.save.lastDriver = o.driver;
+        this.save.lastBody = o.body;
         this.save.lastLicence = o.licence;
         this.save.lastLength = o.length;
         writeSave(this.save);
+        this.gp =
+          o.mode === 'gp'
+            ? {
+                race: 1,
+                total: 3,
+                scores: {},
+                biome: o.biome,
+                licence: o.licence,
+                length: o.length,
+                driver: o.driver,
+                body: o.body,
+              }
+            : null;
+        const code = makeSeedCode(biome, o.length, uiRandom);
         void this.startRace({
-          code: makeSeedCode(biome, o.length, uiRandom),
+          code,
           licence: o.licence,
           player: o.driver,
+          body: o.body,
           laps: 3,
           pace: this.save.settings.pace,
+          mode: o.mode,
+          ghost: o.mode === 'timeTrial' ? this.save.ghosts[code] : undefined,
+        });
+      },
+      dailyChallenge: (driver: CharacterId, body: KartBodyId, licence: LicenceId) => {
+        const day = new Date().toISOString().slice(0, 10);
+        const rng = new Rng(`daily|${day}`);
+        const biomes = availableBiomes();
+        const biome = biomes[rng.int(0, biomes.length - 1)].id;
+        const code = makeSeedCode(biome, 'medium', () => rng.next());
+        this.gp = null;
+        this.menus.toast(`Daily Challenge · ${day}`);
+        void this.startRace({
+          code,
+          licence,
+          player: driver,
+          body,
+          laps: 3,
+          pace: this.save.settings.pace,
+          mode: 'quick',
+        });
+      },
+      nextCupRace: () => {
+        if (!this.gp) return;
+        this.gp.race++;
+        const biomes = availableBiomes();
+        const biome =
+          this.gp.biome === 'surprise' ? biomes[Math.floor(uiRandom() * biomes.length)].id : this.gp.biome;
+        void this.startRace({
+          code: makeSeedCode(biome, this.gp.length, uiRandom),
+          licence: this.gp.licence,
+          player: this.gp.driver,
+          body: this.gp.body,
+          laps: 3,
+          pace: this.save.settings.pace,
+          mode: 'gp',
         });
       },
       raceCode: (code: string, driver: CharacterId, licence: LicenceId) => {
-        void this.startRace({ code, licence, player: driver, laps: 3, pace: this.save.settings.pace });
+        this.gp = null;
+        void this.startRace({
+          code,
+          licence,
+          player: driver,
+          body: this.save.lastBody,
+          laps: 3,
+          pace: this.save.settings.pace,
+          ghost: this.save.ghosts[code],
+        });
       },
       resume: () => {
         this.menus.hide();
@@ -178,6 +254,8 @@ export class App {
   private endSession(): void {
     this.session?.dispose();
     this.session = null;
+    this.podium?.dispose();
+    this.podium = null;
     this.touch.show(false);
     this.root.classList.remove('racing');
   }
@@ -226,11 +304,49 @@ export class App {
     this.save.racesRun++;
     this.save.kiwifruitBank += r.kiwifruit;
     const key = r.track.seedCode;
-    if (r.bestLap > 0 && (!this.save.bestTimes[key] || r.bestLap < this.save.bestTimes[key]))
-      this.save.bestTimes[key] = r.bestLap;
+    const improved = r.bestLap > 0 && (!this.save.bestTimes[key] || r.bestLap < this.save.bestTimes[key]);
+    if (improved) this.save.bestTimes[key] = r.bestLap;
+    if (r.setup.mode === 'timeTrial' && r.ghost && (improved || !this.save.ghosts[key])) {
+      this.save.ghosts[key] = r.ghost;
+      const keys = Object.keys(this.save.ghosts);
+      if (keys.length > 5) delete this.save.ghosts[keys[0]];
+    }
+    // Check character unlocks.
+    const unlocks: [CharacterId, number, number, string][] = [
+      ['fleecy', 15, 2, 'Fleecy'],
+      ['wiri', 30, 4, 'Wiri'],
+      ['mo', 50, 6, 'Mo'],
+      ['nan', 75, 8, 'Gumboot Nan'],
+    ];
+    for (const [id, kw, rc, name] of unlocks) {
+      if (!this.save.unlocked.includes(id) && (this.save.kiwifruitBank >= kw || this.save.racesRun >= rc)) {
+        this.save.unlocked.push(id);
+        this.menus.toast(`Unlocked ${name}!`);
+      }
+    }
+    let cupSummary: { race: number; total: number; points: number; rank: number } | undefined;
+    if (this.gp && r.setup.mode === 'gp') {
+      const ptsTable = [10, 8, 6, 5, 4, 3, 2, 1];
+      for (const s of r.standings) {
+        this.gp.scores[s.character] = (this.gp.scores[s.character] ?? 0) + (ptsTable[s.place - 1] ?? 1);
+      }
+      const ranked = Object.entries(this.gp.scores).sort((a, b) => b[1] - a[1]);
+      const myRank = ranked.findIndex(([ch]) => ch === r.setup.player) + 1;
+      const myPts = this.gp.scores[r.setup.player] ?? 0;
+      cupSummary = { race: this.gp.race, total: this.gp.total, points: myPts, rank: myRank };
+      if (this.gp.race >= this.gp.total) {
+        if (myRank === 1) {
+          this.save.cupWins++;
+          this.save.kiwifruitBank += 15;
+          this.menus.toast('Cup Champion! +15 kiwifruit!');
+        }
+        this.gp = null;
+      }
+    }
     writeSave(this.save);
-    this.touch.show(false);
+    this.endSession();
+    this.podium = buildPodiumScene(this.gfx, r.standings);
     this.audio.podiumMusic();
-    this.menus.results(r);
+    this.menus.results(r, cupSummary);
   }
 }

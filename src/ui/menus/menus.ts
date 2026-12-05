@@ -3,7 +3,8 @@
  * settings and glossary. Pure DOM; the App decides what happens on each choice.
  */
 import { BIOMES, BIOME_ORDER, type BiomeId } from '../../biomes/registry';
-import { CHARACTERS, STARTERS, type CharacterId } from '../../characters/registry';
+import { CHARACTERS, type CharacterId } from '../../characters/registry';
+import { AVAILABLE_BODIES, KART_BODY_NAMES, type KartBodyId } from '../../karts/bodies';
 import { LENGTH_ORDER, LENGTHS, LICENCES, type LengthClass, type LicenceId } from '../../config/classes';
 import { BUILD } from '../../core/build';
 import type { SaveData, Settings } from '../../core/save';
@@ -12,16 +13,27 @@ import type { Action, Keyboard } from '../../input/keyboard';
 import { GLOSSARY } from '../glossary';
 import { GREETING, FAREWELL, LOADING_LINES, ORDINALS, TAGLINE } from '../strings';
 import { button, choice, h, onTap } from './dom';
-import type { RaceResult } from '../../modes/raceSession';
+import type { RaceMode, RaceResult } from '../../modes/raceSession';
 import { parseSeedCode } from '../../track/seedCode';
+
+const UNLOCK_REQS: Partial<Record<CharacterId, { kiwi: number; races: number }>> = {
+  fleecy: { kiwi: 15, races: 2 },
+  wiri: { kiwi: 30, races: 4 },
+  mo: { kiwi: 50, races: 6 },
+  nan: { kiwi: 75, races: 8 },
+};
 
 export interface MenuActions {
   quickRace(opts: {
     driver: CharacterId;
+    body: KartBodyId;
     biome: BiomeId | 'surprise';
     licence: LicenceId;
     length: LengthClass;
+    mode: RaceMode;
   }): void;
+  dailyChallenge(driver: CharacterId, body: KartBodyId, licence: LicenceId): void;
+  nextCupRace(): void;
   raceCode(code: string, driver: CharacterId, licence: LicenceId): void;
   resume(): void;
   restart(): void;
@@ -41,9 +53,11 @@ export class Menus {
   portraits = new Map<CharacterId, string>();
   private pick = {
     driver: 'kiri' as CharacterId,
+    body: 'farmUte' as KartBodyId,
     biome: 'farm' as BiomeId | 'surprise',
     licence: 'restricted' as LicenceId,
     length: 'medium' as LengthClass,
+    mode: 'quick' as RaceMode,
   };
   current = '';
 
@@ -58,6 +72,7 @@ export class Menus {
     this.el.append(this.card);
     parent.append(this.el);
     this.pick.driver = save.lastDriver;
+    this.pick.body = save.lastBody ?? 'farmUte';
     this.pick.licence = save.lastLicence;
     this.pick.length = save.lastLength;
   }
@@ -93,7 +108,27 @@ export class Menus {
       h(
         'div',
         { class: 'stack' },
-        button('Quick Race', () => this.driver(), 'primary big'),
+        button(
+          'Quick Race',
+          () => {
+            this.pick.mode = 'quick';
+            this.driver();
+          },
+          'primary big',
+        ),
+        button('Grand Prix Cup (3 Races)', () => {
+          this.pick.mode = 'gp';
+          this.driver();
+        }),
+        button('Knockout Elimination', () => {
+          this.pick.mode = 'knockout';
+          this.driver();
+        }),
+        button('Time Trial + Ghost', () => {
+          this.pick.mode = 'timeTrial';
+          this.driver();
+        }),
+        button('Daily Challenge', () => this.a.dailyChallenge(this.pick.driver, this.pick.body, this.pick.licence)),
         button('Enter a Track Code', () => this.codeEntry()),
         button('Settings', () => this.settings(() => this.title())),
         button('Glossary', () => this.glossary(() => this.title())),
@@ -105,13 +140,26 @@ export class Menus {
   driver(): void {
     const grid = h('div', { class: 'driver-grid' });
     const detail = h('div', { class: 'driver-detail' });
+    const isUnlocked = (id: CharacterId) => {
+      const c = CHARACTERS[id];
+      if (!c.unlock) return true;
+      if (this.save.unlocked.includes(id)) return true;
+      const req = UNLOCK_REQS[id];
+      return !!req && (this.save.kiwifruitBank >= req.kiwi || this.save.racesRun >= req.races);
+    };
     const showDetail = (id: CharacterId) => {
       const c = CHARACTERS[id];
       const bar = (label: string, v: number) =>
         h('div', { class: 'stat' }, h('span', {}, label), h('i', { style: `--v:${v / 5}` }));
+      const req = UNLOCK_REQS[id];
+      const lockedNote =
+        !isUnlocked(id) && req
+          ? h('p', { class: 'hint small' }, `Locked · Collect ${req.kiwi} kiwifruit or run ${req.races} races`)
+          : '';
       detail.replaceChildren(
         h('h3', {}, c.name, h('small', {}, ` ${c.animal}`)),
         h('p', {}, c.blurb),
+        lockedNote,
         h(
           'div',
           { class: 'stats' },
@@ -123,34 +171,45 @@ export class Menus {
         ),
       );
     };
-    for (const id of STARTERS) {
+    for (const id of Object.keys(CHARACTERS) as CharacterId[]) {
       const c = CHARACTERS[id];
-      const img = h('img', { alt: c.name, src: this.portraits.get(id) ?? '' });
+      const unlocked = isUnlocked(id);
+      const img = h('img', { alt: c.name, src: this.portraits.get(id) ?? this.portraits.get('kiri') ?? '' });
       const b = h(
         'button',
         {
           class: `driver ${id === this.pick.driver ? 'on' : ''}`,
           type: 'button',
-          style: `--accent:${c.colour}`,
+          style: `--accent:${c.colour};opacity:${unlocked ? 1 : 0.45}`,
         },
         img,
-        h('span', {}, c.name),
+        h('span', {}, unlocked ? c.name : `🔒 ${c.name}`),
       );
-      onTap(b, () => {
-        this.a.click();
-        this.pick.driver = id;
-        for (const x of grid.querySelectorAll('.driver')) x.classList.remove('on');
-        b.classList.add('on');
-        showDetail(id);
-      });
+      if (!unlocked) b.disabled = true;
+      if (unlocked) {
+        onTap(b, () => {
+          this.a.click();
+          this.pick.driver = id;
+          for (const x of grid.querySelectorAll('.driver')) x.classList.remove('on');
+          b.classList.add('on');
+          showDetail(id);
+        });
+      }
       b.addEventListener('focus', () => showDetail(id));
       grid.append(b);
     }
     showDetail(this.pick.driver);
+    const bodyRow = choice(
+      AVAILABLE_BODIES.map((b) => ({ value: b, label: KART_BODY_NAMES[b] })),
+      this.pick.body,
+      (v) => (this.pick.body = v),
+    );
     this.screen(
       'driver',
       h('h2', {}, 'Pick your driver'),
       h('div', { class: 'driver-layout' }, grid, detail),
+      h('label', {}, 'Kart Body'),
+      bodyRow,
       h(
         'div',
         { class: 'row' },
@@ -168,9 +227,17 @@ export class Menus {
       title: BIOMES[id].available ? '' : 'Coming in a later build',
     }));
     biomes.unshift({ value: 'surprise', label: 'Surprise me', disabled: false, title: '' });
+    const modeTitle =
+      this.pick.mode === 'gp'
+        ? 'Grand Prix Cup (3 Races)'
+        : this.pick.mode === 'knockout'
+          ? 'Knockout Elimination'
+          : this.pick.mode === 'timeTrial'
+            ? 'Time Trial + Ghost'
+            : 'Quick Race';
     this.screen(
       'setup',
-      h('h2', {}, 'Quick Race'),
+      h('h2', {}, modeTitle),
       h('p', { class: 'hint' }, 'Every race runs on a brand-new track.'),
       h('label', {}, 'Scene'),
       choice(biomes, this.pick.biome, (v) => (this.pick.biome = v)),
@@ -258,7 +325,7 @@ export class Menus {
     );
   }
 
-  results(r: RaceResult): void {
+  results(r: RaceResult, cup?: { race: number; total: number; points: number; rank: number }): void {
     const rows = r.standings.map((s) =>
       h(
         'tr',
@@ -270,19 +337,32 @@ export class Menus {
           h('img', { src: this.portraits.get(s.character) ?? '', alt: '' }),
           CHARACTERS[s.character].name,
         ),
-        h('td', {}, fmt(s.time) + (s.finished ? '' : ' *')),
+        h('td', {}, s.time === Infinity ? 'OUT' : fmt(s.time) + (s.finished ? '' : ' *')),
       ),
     );
-    const title =
-      r.playerPlace === 1 ? 'Sweet as! You won!' : r.playerPlace <= 3 ? 'Good as gold!' : 'Good effort, mate';
+    const title = cup
+      ? cup.race < cup.total
+        ? `Cup Race ${cup.race}/${cup.total} · ${ORDINALS[cup.rank] ?? `${cup.rank}th`} overall`
+        : `Cup Complete! ${ORDINALS[cup.rank] ?? `${cup.rank}th`} Place (${cup.points} pts)`
+      : r.setup.mode === 'timeTrial'
+        ? `Time Trial · ${fmt(r.playerTime)}`
+        : r.playerPlace === 1
+          ? 'Sweet as! You won!'
+          : r.playerPlace <= 3
+            ? 'Good as gold!'
+            : 'Good effort, mate';
     const code = h('code', { class: 'seed' }, r.track.seedCode);
+    const primaryBtn =
+      cup && cup.race < cup.total
+        ? button(`Next Cup Race (${cup.race + 1}/${cup.total})`, () => this.a.nextCupRace(), 'primary')
+        : button('Next Track', () => this.a.nextTrack(), 'primary');
     this.screen(
       'results',
       h('h2', {}, title),
       h(
         'p',
         { class: 'hint' },
-        `${r.track.meta.name} · best lap ${fmt(r.bestLap)} · ${r.kiwifruit} kiwifruit`,
+        `${r.track.meta.name} · best lap ${fmt(r.bestLap)} · ${r.kiwifruit} kiwifruit (Bank: ${this.save.kiwifruitBank})`,
       ),
       h('table', { class: 'standings' }, h('tbody', {}, ...rows)),
       h(
@@ -295,7 +375,7 @@ export class Menus {
       h(
         'div',
         { class: 'row wrap' },
-        button('Next Track', () => this.a.nextTrack(), 'primary'),
+        primaryBtn,
         button('Race Again', () => this.a.raceAgain()),
         button('Save Track', () => this.a.saveTrack()),
         button('Copy Seed Code', () => this.a.copyCode()),

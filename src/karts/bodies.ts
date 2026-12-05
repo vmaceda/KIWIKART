@@ -43,6 +43,48 @@ export function buildFarmUte(paint: string): MeshKit {
   return k;
 }
 
+export function buildQuadBike(paint: string): MeshKit {
+  const k = new MeshKit();
+  const dark = '#2b2b33';
+  k.box(1.15, 0.25, 2.0, dark, [0, 0.4, 0]);
+  k.box(1.25, 0.22, 0.85, paint, [0, 0.58, 0.65], [-0.15, 0, 0]);
+  k.box(1.15, 0.16, 0.75, paint, [0, 0.55, -0.65]);
+  k.box(0.65, 0.22, 0.8, dark, [0, 0.68, -0.15]);
+  k.cyl(0.04, 0.04, 0.9, '#cfd8dc', [0, 0.95, 0.45], [0, 0, Math.PI / 2], 6);
+  for (const s of [1, -1]) k.sphere(0.09, '#fff59d', [0.35 * s, 0.62, 1.05], [1, 1, 0.5], 8);
+  return k;
+}
+
+export function buildJetBoat(paint: string): MeshKit {
+  const k = new MeshKit();
+  k.box(1.45, 0.35, 2.5, paint, [0, 0.48, -0.05]);
+  k.cone(0.78, 1.0, paint, [0, 0.52, 1.45], [Math.PI / 2, 0, 0], 6);
+  k.box(1.2, 0.12, 0.55, '#bfe3ff', [0, 0.82, 0.45], [0.45, 0, 0]);
+  k.cyl(0.22, 0.26, 0.5, '#546e7a', [0, 0.52, -1.3], [Math.PI / 2, 0, 0], 10);
+  k.box(0.75, 0.22, 0.5, '#2b2b33', [0, 0.65, -0.1]);
+  return k;
+}
+
+export function buildSurfBuggy(paint: string): MeshKit {
+  const k = new MeshKit();
+  k.box(1.4, 0.22, 2.2, paint, [0, 0.4, 0]);
+  for (const s of [1, -1]) k.cyl(0.05, 0.05, 1.4, '#ffea00', [0.55 * s, 0.85, -0.1], [0.25, 0, 0], 6);
+  k.box(1.1, 0.06, 0.06, '#ffea00', [0, 1.42, -0.25]);
+  // Surfboard strapped on top!
+  k.box(0.55, 0.06, 1.9, '#00e5ff', [0, 1.48, -0.15]);
+  k.box(0.75, 0.25, 0.5, '#2b2b33', [0, 0.62, -0.15]);
+  return k;
+}
+
+export const AVAILABLE_BODIES: KartBodyId[] = ['farmUte', 'quadBike', 'jetBoat', 'surfBuggy'];
+
+export function buildKartBody(id: KartBodyId, paint: string): MeshKit {
+  if (id === 'quadBike') return buildQuadBike(paint);
+  if (id === 'jetBoat') return buildJetBoat(paint);
+  if (id === 'surfBuggy') return buildSurfBuggy(paint);
+  return buildFarmUte(paint);
+}
+
 /** One axle (two wheels) as a single mesh, pivoting at its centre. */
 export function buildAxle(width: number, radius: number, rim = '#eeeeee'): MeshKit {
   const k = new MeshKit();

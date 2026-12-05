@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { buildCharacter } from '../characters/builders';
 import { CHARACTERS, type CharacterId } from '../characters/registry';
-import { buildAxle, buildFarmUte } from '../karts/bodies';
+import { buildAxle, buildKartBody, type KartBodyId } from '../karts/bodies';
 import { outlineMaterial, toonVC } from './toonMaterials';
 import { lerp, wrapAngle } from '../core/mathx';
 import type { KartState } from '../physics/kartController';
@@ -38,13 +38,14 @@ export class KartView {
   readonly sparkL = new THREE.Object3D();
   readonly sparkR = new THREE.Object3D();
   readonly exhaust = new THREE.Object3D();
+  readonly shadow: THREE.Mesh;
 
-  constructor(readonly character: CharacterId) {
+  constructor(readonly character: CharacterId, bodyId: KartBodyId = 'farmUte') {
     const parts = buildCharacter(character);
     const paint = CHARACTERS[character].colour;
     const mat = toonVC();
     const outline = outlineMaterial(0.03);
-    const bodyGeo = cached(`ute:${paint}`, () => buildFarmUte(paint).build());
+    const bodyGeo = cached(`${bodyId}:${paint}`, () => buildKartBody(bodyId, paint).build());
     const kartMesh = new THREE.Mesh(bodyGeo, mat);
     this.front = new THREE.Mesh(
       cached('axleF', () => buildAxle(0.78, 0.3).build()),
@@ -91,10 +92,14 @@ export class KartView {
     this.exhaust.position.set(0.55, 1.15, -0.45);
     this.chassis.add(this.sparkL, this.sparkR, this.exhaust);
     this.root.add(this.chassis);
+    this.shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(1.15, 14).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }),
+    );
   }
 
   /** Interpolated pose plus animation. */
-  update(k: KartState, alpha: number, dt: number, flags: KartViewFlags, bank: number): void {
+  update(k: KartState, alpha: number, dt: number, flags: KartViewFlags, bank: number, groundY?: number): void {
     this.time += dt;
     const x = lerp(k.prevX, k.x, alpha);
     const y = lerp(k.prevY, k.y, alpha);
@@ -103,6 +108,16 @@ export class KartView {
     const slip = k.prevSlip + wrapAngle(k.slip - k.prevSlip) * alpha;
     this.root.position.set(x, y, z);
     this.root.rotation.set(0, h + slip, 0);
+    if (groundY !== undefined && k.loopIndex < 0) {
+      this.shadow.visible = true;
+      const alt = Math.max(0, y - groundY);
+      const sc = Math.max(0.35, 1 - alt * 0.055);
+      this.shadow.position.set(x, groundY + 0.04, z);
+      this.shadow.scale.set(sc, 1, sc * 1.25);
+      (this.shadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, 0.35 - alt * 0.02);
+    } else {
+      this.shadow.visible = false;
+    }
     // Body roll from bank and steering lean; pitch on jumps.
     const lean = -k.steer * Math.min(1, Math.abs(k.speed) / 12) * 0.08;
     this.chassis.rotation.z = lerp(this.chassis.rotation.z, lean + bank * 0.8, Math.min(1, dt * 10));

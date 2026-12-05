@@ -61,6 +61,8 @@ export interface Kart {
   rouletteT: number;
   shieldT: number;
   hits: number;
+  draftT: number;
+  eliminated: boolean;
 }
 
 export type RaceEvent =
@@ -96,6 +98,7 @@ export interface RaceOptions {
   pace: PaceMode;
   /** When true the player kart is driven by the AI too (headless tests, attract mode). */
   autopilot: boolean;
+  knockout?: boolean;
   seed: string;
 }
 
@@ -175,6 +178,8 @@ export class RaceSim {
         rouletteT: 0,
         shieldT: 0,
         hits: 0,
+        draftT: 0,
+        eliminated: false,
       });
     });
     for (const k of this.karts) k.progressMark = k.dist;
@@ -215,10 +220,57 @@ export class RaceSim {
       return;
     }
     for (const k of this.karts) this.stepOne(k, dt, playerInput);
+    this.stepSlipstream(dt);
     this.collide();
     for (const m of this.modules) m.step(this, dt);
     this.updatePlaces();
+    if (this.opts.knockout) this.checkKnockout();
     if (this.karts.every((k) => k.finished)) this.phase = 'done';
+  }
+
+  private checkKnockout(): void {
+    const alive = this.karts.filter((k) => !k.eliminated);
+    if (alive.length <= 2) return;
+    const maxLap = Math.max(...alive.map((k) => k.lap));
+    if (maxLap <= 1) return;
+    const behind = alive.filter((k) => k.lap < maxLap);
+    if (behind.length === 1) {
+      const loser = behind[0];
+      loser.eliminated = true;
+      loser.finished = true;
+      loser.finishTime = Infinity;
+      this.emit({ type: 'custom', name: 'knockout', kart: loser.index });
+      if (loser.isPlayer) this.phase = 'done';
+    }
+  }
+
+  private stepSlipstream(dt: number): void {
+    for (const k of this.karts) {
+      if (k.finished || k.rescueT > 0 || !k.st.grounded || k.st.speed < 12) {
+        k.draftT = 0;
+        continue;
+      }
+      let drafting = false;
+      for (const o of this.karts) {
+        if (o === k || o.finished || o.rescueT > 0) continue;
+        const ds = this.track.delta(k.st.proj.s, o.st.proj.s) * this.track.sp;
+        const dl = Math.abs(o.st.proj.lateral - k.st.proj.lateral);
+        if (ds >= 3 && ds <= 15 && dl < 2.2) {
+          drafting = true;
+          break;
+        }
+      }
+      if (drafting) {
+        k.draftT += dt;
+        if (k.draftT >= 1.0) {
+          k.draftT = 0;
+          boost(k.st, 0.95, 1);
+          this.emit({ type: 'custom', name: 'draft', kart: k.index });
+        }
+      } else {
+        k.draftT = Math.max(0, k.draftT - dt * 2);
+      }
+    }
   }
 
   private syncPrev(k: Kart): void {

@@ -22,17 +22,23 @@ import { RaceSim, type Kart, type RaceEvent } from '../race/raceSim';
 import { loadTrack } from '../track/client';
 import { buildTrackMeshes, type TrackMeshes } from '../track/mesh';
 import type { TrackData } from '../track/types';
+import type { KartBodyId } from '../karts/bodies';
 import type { Hud } from '../ui/hud/hud';
 import { AFTER_RESCUE, CALLOUTS } from '../ui/strings';
 import type { RaceAudio } from '../audio/raceAudio';
 import { attachRaceExtras, type RaceExtras } from './raceExtras';
 
+export type RaceMode = 'quick' | 'gp' | 'knockout' | 'timeTrial';
+
 export interface RaceSetup {
   code: string;
   licence: LicenceId;
   player: CharacterId;
+  body?: KartBodyId;
   laps: number;
   pace: PaceMode;
+  mode?: RaceMode;
+  ghost?: number[];
   autopilot?: boolean;
   skipIntro?: boolean;
 }
@@ -45,6 +51,7 @@ export interface RaceResult {
   playerTime: number;
   bestLap: number;
   kiwifruit: number;
+  ghost?: number[];
 }
 
 export interface SessionContext {
@@ -72,6 +79,9 @@ export class RaceSession {
   private extras: RaceExtras | null = null;
   private sparkTimer = 0;
   private stuckHintT = 0;
+  private ghostRec: number[] = [];
+  private ghostTimer = 0;
+  private ghostView: KartView | null = null;
   private resultSent = false;
   private warning = false;
 
@@ -90,7 +100,8 @@ export class RaceSession {
     gfx.setPalette(BIOMES[t.biome].palette);
     this.meshes = buildTrackMeshes(t);
     this.root.add(this.meshes.group);
-    const rivals = this.pickRivals(setup.player);
+    const mode = setup.mode ?? 'quick';
+    const rivals = mode === 'timeTrial' ? [] : this.pickRivals(setup.player);
     this.sim = new RaceSim({
       track: t,
       licence: setup.licence,
@@ -99,18 +110,32 @@ export class RaceSession {
       laps: setup.laps,
       pace: setup.pace,
       autopilot: !!setup.autopilot,
+      knockout: mode === 'knockout',
       seed: `${setup.code}|${setup.licence}`,
     });
     for (const k of this.sim.karts) {
-      const v = new KartView(k.character);
+      const v = new KartView(k.character, k.isPlayer ? (setup.body ?? 'farmUte') : 'farmUte');
       this.views.push(v);
-      this.root.add(v.root);
+      this.root.add(v.root, v.shadow);
     }
-    this.root.add(this.effects.points);
-    this.extras = attachRaceExtras(this.sim, this.root, this.ctx, {
-      effects: this.effects,
-      kartPos: (i) => this.views[i].root.position,
-    });
+    if (mode === 'timeTrial' && setup.ghost && setup.ghost.length >= 8) {
+      this.ghostView = new KartView(setup.player, setup.body ?? 'farmUte');
+      this.ghostView.root.traverse((o) => {
+        if (o instanceof THREE.Mesh && o.material instanceof THREE.Material) {
+          o.material = o.material.clone();
+          o.material.transparent = true;
+          o.material.opacity = 0.42;
+        }
+      });
+      this.root.add(this.ghostView.root);
+    }
+    this.root.add(this.effects.points, this.effects.skids);
+    if (mode !== 'timeTrial') {
+      this.extras = attachRaceExtras(this.sim, this.root, this.ctx, {
+        effects: this.effects,
+        kartPos: (i) => this.views[i].root.position,
+      });
+    }
     gfx.scene.add(this.root);
     this.camera = new ChaseCamera(gfx.camera, this.sim.track);
     this.camera.reducedMotion = this.ctx.settings.reducedMotion;
@@ -174,6 +199,18 @@ export class RaceSession {
       this.stuckHintT = 0;
     }
     this.ctx.hud.setStuck(this.stuckHintT > 0.6);
+    if (this.setup.mode === 'timeTrial' && this.sim.phase === 'racing' && !pl.finished) {
+      this.ghostTimer += dt;
+      if (this.ghostTimer >= 0.1) {
+        this.ghostTimer -= 0.1;
+        this.ghostRec.push(
+          Math.round(pl.st.x * 100) / 100,
+          Math.round(pl.st.y * 100) / 100,
+          Math.round(pl.st.z * 100) / 100,
+          Math.round(pl.st.heading * 1000) / 1000,
+        );
+      }
+    }
     this.extras?.step(dt, input);
     for (const e of this.sim.drainEvents()) this.onEvent(e);
     if (this.sim.player.finished && this.finishedT < 0) this.finishedT = 0;
@@ -302,6 +339,7 @@ export class RaceSession {
       const v = this.views[i];
       v.root.visible = !(k.rescueT > 0 && k.rescueT < 0.6 * 1.5 && k.rescueT > 0.4 * 1.5) || true;
       const victory = k.finished && k.place <= 3;
+      const groundY = sim.track.height(k.st.proj.i, k.st.proj.t, k.st.proj.lateral);
       v.update(
         k.st,
         alpha,
@@ -312,6 +350,7 @@ export class RaceSession {
           defeat: k.finished && k.place > 5,
         },
         sim.track.t.bank[k.st.proj.i],
+        groundY,
       );
       if (k.rescueT > 0) this.rescueLift(k, v);
     }
@@ -329,11 +368,34 @@ export class RaceSession {
         }
         if (k.st.boostT > 0)
           this.effects.puff(v.exhaust.getWorldPosition(new THREE.Vector3()), '#ff9f43', 0.45);
+        if (k.st.drift.active && k.st.grounded && !k.st.offroad) {
+          const sl = v.sparkL.getWorldPosition(new THREE.Vector3());
+          const sr = v.sparkR.getWorldPosition(new THREE.Vector3());
+          const gy = sim.track.height(k.st.proj.i, k.st.proj.t, k.st.proj.lateral);
+          this.effects.addSkid(sl.x, gy, sl.z, k.st.heading + k.st.slip);
+          this.effects.addSkid(sr.x, gy, sr.z, k.st.heading + k.st.slip);
+        }
+        if (k.isPlayer && (k.st.boostT > 0 || k.st.speed > k.stats.topSpeed * 0.92)) {
+          this.effects.windStreak(k.st.x, k.st.y, k.st.z, k.st.heading, k.st.boostT > 0);
+        }
         if (k.st.offroad && Math.abs(k.st.speed) > 6)
           this.effects.puff(v.sparkL.getWorldPosition(new THREE.Vector3()), '#8d6e4a', 0.6);
       }
     }
     this.effects.update(dt);
+    if (this.ghostView && this.setup.ghost && sim.phase === 'racing') {
+      const g = this.setup.ghost;
+      const idx = Math.floor(sim.time / 0.1);
+      const frac = Math.max(0, Math.min(1, sim.time / 0.1 - idx));
+      const i0 = Math.min(Math.floor(g.length / 4) - 1, Math.max(0, idx)) * 4;
+      const i1 = Math.min(Math.floor(g.length / 4) - 1, idx + 1) * 4;
+      this.ghostView.root.position.set(
+        g[i0] + (g[i1] - g[i0]) * frac,
+        g[i0 + 1] + (g[i1 + 1] - g[i0 + 1]) * frac,
+        g[i0 + 2] + (g[i1 + 2] - g[i0 + 2]) * frac,
+      );
+      this.ghostView.root.rotation.set(0, g[i0 + 3], 0);
+    }
     this.extras?.render(alpha, dt);
     this.meshes.update?.(dt);
     this.camera.update(player.st, alpha, dt, player.stats.topSpeed);
@@ -400,6 +462,7 @@ export class RaceSession {
       playerTime: me.time,
       bestLap: sim.player.lapTimes.length ? Math.min(...sim.player.lapTimes) : 0,
       kiwifruit: sim.player.st.kiwifruit,
+      ghost: this.ghostRec.length ? this.ghostRec : undefined,
     };
   }
 

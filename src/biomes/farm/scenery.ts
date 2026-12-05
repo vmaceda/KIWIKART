@@ -256,6 +256,25 @@ export function buildFarmScenery(
     .torus(0.6, 0.05, '#c9a646', [0.61, 0.9, 0], [0, Math.PI / 2, 0]);
   inst(roll, spots(25, 1.5));
 
+  // Biome-specific signature props for Beach, Alpine, and Volcanic tracks.
+  if (t.biome === 'beach') {
+    const umbrella = new MeshKit()
+      .cyl(0.06, 0.06, 2.8, '#fff8e1', [0, 1.4, 0])
+      .cone(1.8, 0.7, '#ff5252', [0, 2.8, 0], [0, 0, 0], 8);
+    inst(umbrella, spots(18, 2.5));
+  } else if (t.biome === 'alpine') {
+    const snowPine = new MeshKit()
+      .cyl(0.35, 0.45, 2.2, '#5d4037', [0, 1.1, 0])
+      .cone(2.5, 6.5, '#2e5e4e', [0, 5.2, 0], [0, 0, 0], 8)
+      .cone(1.8, 3.8, '#ffffff', [0, 7.6, 0], [0, 0, 0], 8);
+    inst(snowPine, spots(35, 2.5));
+  } else if (t.biome === 'volcanic') {
+    const lavaVent = new MeshKit()
+      .cone(2.6, 3.2, '#3e2723', [0, 1.6, 0], [0, 0, 0], 7)
+      .sphere(0.95, '#ff5722', [0, 3.1, 0], [1, 0.4, 1], 8);
+    inst(lavaVent, spots(20, 3.5));
+  }
+
   // Spinning windmills (4-6 per track): tall countryside wind turbines & farm windmills.
   const spinners: { hub: THREE.Object3D; speed: number }[] = [];
   const turbineTowerGeo = new MeshKit()

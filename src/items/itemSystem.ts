@@ -309,6 +309,58 @@ export class ItemsModule implements SimModule {
         }
         break;
       }
+      case 'bungy':
+        boost(k.st, 2.0, 2);
+        break;
+      case 'jetBoat':
+        k.shieldT = Math.max(k.shieldT, 3.5);
+        this.rushT[k.index] = Math.max(this.rushT[k.index], 3.5);
+        boost(k.st, 3.5, 2);
+        break;
+      case 'keaRaid': {
+        const target = this.targetAhead(k);
+        if (target && target.item) {
+          const stolen = target.item;
+          target.item = null;
+          target.itemCount = 0;
+          this.per[target.index].trailing = false;
+          k.item = stolen;
+          k.itemCount = 2; // Keep 1 extra after decrement below
+        } else {
+          boost(k.st, 1.3, 2);
+        }
+        break;
+      }
+      case 'polarBlast':
+        for (const o of this.sim.karts) {
+          if (o === k || !this.active(o)) continue;
+          const gap = o.dist - k.dist;
+          if (gap > 0 && gap < 70) this.hit(o, k.index, 'polarBlast');
+        }
+        break;
+      case 'mudBomb': {
+        const P = ITEMS.pavSplat;
+        this.addPav({
+          s,
+          lateral: k.st.proj.lateral,
+          owner: k.index,
+          airT: P.lobTime,
+          vs: (P.lobAhead / P.lobTime + Math.max(0, k.st.speed)) / tr.sp,
+        });
+        break;
+      }
+      case 'sandflies':
+        for (const o of this.sim.karts) {
+          if (o === k || !this.active(o)) continue;
+          if (this.sep(o, k.st.proj.s, k.st.proj.lateral).d < 12) this.hit(o, k.index, 'sandflies');
+        }
+        break;
+      case 'southernCross': {
+        boost(k.st, 2.2, 2);
+        const leader = this.sim.karts.find((o) => o.place === 1 && o !== k && this.active(o));
+        if (leader) this.hit(leader, k.index, 'southernCross');
+        break;
+      }
       case 'pavSplat': {
         if (aim > 0) {
           const P = ITEMS.pavSplat;

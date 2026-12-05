@@ -6,11 +6,18 @@ import * as THREE from 'three';
 import { uiRandom } from '../core/rng';
 
 const MAX = 900;
+const MAX_SKIDS = 240;
 
 export const TIER_COLOURS = ['#ffffff', '#7ed957', '#ffd23f', '#ff3b3b'];
 
 export class Effects {
   readonly points: THREE.Points;
+  readonly skids: THREE.InstancedMesh;
+  private skidIdx = 0;
+  private skidM = new THREE.Matrix4();
+  private skidQ = new THREE.Quaternion();
+  private skidS = new THREE.Vector3(1, 1, 1);
+  private skidP = new THREE.Vector3();
   private pos = new Float32Array(MAX * 3);
   private col = new Float32Array(MAX * 3);
   private size = new Float32Array(MAX);
@@ -54,6 +61,40 @@ export class Effects {
     });
     this.points = new THREE.Points(g, m);
     this.points.frustumCulled = false;
+
+    const skidGeo = new THREE.PlaneGeometry(0.32, 0.85).rotateX(-Math.PI / 2);
+    const skidMat = new THREE.MeshBasicMaterial({
+      color: 0x1c1c1c,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    this.skids = new THREE.InstancedMesh(skidGeo, skidMat, MAX_SKIDS);
+    this.skids.frustumCulled = false;
+    this.skids.count = 0;
+  }
+
+  addSkid(x: number, y: number, z: number, heading: number): void {
+    this.skidP.set(x, y + 0.03, z);
+    this.skidQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+    this.skidM.compose(this.skidP, this.skidQ, this.skidS);
+    this.skids.setMatrixAt(this.skidIdx, this.skidM);
+    this.skidIdx = (this.skidIdx + 1) % MAX_SKIDS;
+    this.skids.count = Math.min(MAX_SKIDS, this.skids.count + 1);
+    this.skids.instanceMatrix.needsUpdate = true;
+  }
+
+  windStreak(x: number, y: number, z: number, heading: number, boost: boolean): void {
+    const side = (uiRandom() - 0.5) * 3.8;
+    const fwd = 4 + uiRandom() * 6;
+    const rx = Math.cos(heading);
+    const rz = -Math.sin(heading);
+    const p = new THREE.Vector3(
+      x + Math.sin(heading) * fwd + rx * side,
+      y + 0.6 + uiRandom() * 1.4,
+      z + Math.cos(heading) * fwd + rz * side,
+    );
+    this.emit(p, boost ? '#00e5ff' : '#ffffff', { speed: 1.5, up: 0, life: 0.16, size: 0.22, gravity: 0 });
   }
 
   emit(

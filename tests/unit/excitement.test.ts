@@ -2,13 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { PerspectiveCamera } from 'three';
 import { ChaseCamera } from '../../src/render/camera';
 import { ItemsModule } from '../../src/items/itemSystem';
+import { ENABLED_ITEMS } from '../../src/config/items';
+import { availableBiomes } from '../../src/biomes/registry';
 import { RaceSim } from '../../src/race/raceSim';
 import { STARTERS } from '../../src/characters/registry';
 import { AiDriver } from '../../src/ai/driver';
 import { speedProfile } from '../../src/ai/speedProfile';
 import { LICENCES } from '../../src/config/classes';
 import { SIM_DT } from '../../src/core/loop';
-import { emptyInput, makeKartState, makeStats, stepKart } from '../../src/physics/kartController';
+import { emptyInput, makeKartState, makeStats, placeKart, stepKart } from '../../src/physics/kartController';
 import { TrackSpace } from '../../src/physics/trackSpace';
 import { generateTrack } from '../../src/track/generator';
 import { makeSeedCode } from '../../src/track/seedCode';
@@ -185,5 +187,52 @@ describe('Excitement features: loops, tunnels, split roads & faster karts', () =
     items.fire(p, -1);
     expect(items.bins.length).toBe(beforeBins + 1);
     expect(items.bins[items.bins.length - 1].dodgy).toBe(true);
+
+    expect(ENABLED_ITEMS.length).toBe(19);
+    for (const id of ['bungy', 'jetBoat', 'keaRaid', 'polarBlast', 'mudBomb', 'sandflies', 'southernCross'] as const) {
+      items.give(p, id);
+      items.fire(p, 0);
+    }
+  });
+
+  it('generates valid tracks for Farm, Bach Beach, Alpine, and Volcanic biomes', () => {
+    const biomes = availableBiomes();
+    expect(biomes.map((b) => b.id)).toEqual(['farm', 'beach', 'alpine', 'volcanic']);
+    for (const b of biomes) {
+      const { track } = generateTrack(makeSeedCode(b.id, 'short', () => 0.42));
+      expect(track.biome).toBe(b.id);
+      expect(track.n).toBeGreaterThan(200);
+    }
+  });
+
+  it('triggers slipstream draft boost when trailing a rival closely', () => {
+    const { track } = generateTrack('FRM-7KQ2-M9X');
+    const sim = new RaceSim({
+      track,
+      seed: 'draft-test',
+      licence: 'restricted',
+      player: STARTERS[0],
+      rivals: [STARTERS[1]],
+      laps: 3,
+      autopilot: false,
+      pace: 'off',
+    });
+    sim.phase = 'racing';
+    sim.time = 0;
+    const [rival, player] = sim.karts;
+    rival.ai = null;
+    placeKart(rival.st, sim.track, player.st.proj.s + 8, player.st.proj.lateral);
+    rival.st.speed = 24;
+    player.st.speed = 24;
+    let drafted = false;
+    for (let i = 0; i < 240; i++) {
+      rival.st.speed = 24;
+      sim.step(SIM_DT, { ...emptyInput(), throttle: 1 });
+      if (sim.drainEvents().some((e) => e.type === 'custom' && e.name === 'draft')) {
+        drafted = true;
+        break;
+      }
+    }
+    expect(drafted).toBe(true);
   });
 });

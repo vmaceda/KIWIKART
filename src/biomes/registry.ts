@@ -4,6 +4,7 @@
  */
 import type { FamilyId } from '../track/types';
 import { FARM } from './farm/def';
+import { ALPINE, BEACH, VOLCANIC } from './extraDefs';
 
 export type BiomeId =
   | 'farm'
@@ -65,12 +66,12 @@ const stub = (id: BiomeId, name: string, prefix: string): BiomeDef => ({
 export const BIOMES: Record<BiomeId, BiomeDef> = {
   farm: FARM,
   springs: stub('springs', 'Steamy Springs', 'GEO'),
-  beach: stub('beach', 'Bach Beach', 'BCH'),
-  alpine: stub('alpine', 'Alpine Ski Field', 'ALP'),
+  beach: BEACH,
+  alpine: ALPINE,
   welly: stub('welly', 'Windy Welly', 'WEL'),
   grotto: stub('grotto', 'Glowworm Grotto', 'GLO'),
   fiord: stub('fiord', 'Fiord Falls', 'FIO'),
-  volcanic: stub('volcanic', 'Volcanic Plateau', 'VOL'),
+  volcanic: VOLCANIC,
   goldrush: stub('goldrush', 'Gold Rush Country', 'GLD'),
   whale: stub('whale', 'Whale Coast', 'WHL'),
   city: stub('city', 'City Lights', 'CTY'),

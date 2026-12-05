@@ -50,8 +50,15 @@ export function aiItemDecision(sim: RaceSim, items: ItemsModule, k: Kart, st: Ka
     case 'flatWhite':
     case 'tripleShot':
     case 'hokeyPokey':
+    case 'bungy':
+    case 'jetBoat':
+    case 'southernCross':
       return { use: straightAhead(sim, k, 50) || st.holdT > st.ai.holdMax, trail: false, aim: 0 };
     case 'sheepStampede':
+    case 'keaRaid':
+    case 'polarBlast':
+    case 'mudBomb':
+    case 'sandflies':
       return { use: k.place > 1 || st.holdT > st.ai.holdMax * 1.4, trail: false, aim: 0 };
     case 'no8Wire':
       return { use: threatened || st.holdT > st.ai.holdMax * 0.5, trail: false, aim: 0 };

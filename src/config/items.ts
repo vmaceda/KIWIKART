@@ -82,6 +82,13 @@ export const ENABLED_ITEMS: ItemId[] = [
   'sheepStampede',
   'roadworks',
   'dodgyBin',
+  'bungy',
+  'jetBoat',
+  'keaRaid',
+  'polarBlast',
+  'mudBomb',
+  'sandflies',
+  'southernCross',
 ];
 
 export const ITEMS = {

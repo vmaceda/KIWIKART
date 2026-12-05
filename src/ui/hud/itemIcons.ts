@@ -241,6 +241,15 @@ function dodgyBin(c: Ctx): void {
   c.fillText('!', 48, 54);
 }
 
+const simpleBadge = (bg: string, label: string) => (c: Ctx) => {
+  circle(c, 48, 48, 30, bg);
+  c.fillStyle = '#ffffff';
+  c.font = '700 22px Fredoka, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(label, 48, 50);
+};
+
 const DRAW: Partial<Record<ItemId, (c: Ctx) => void>> = {
   flatWhite,
   pavSplat: pav,
@@ -254,6 +263,13 @@ const DRAW: Partial<Record<ItemId, (c: Ctx) => void>> = {
   sheepStampede,
   roadworks,
   dodgyBin,
+  bungy: simpleBadge('#ff7043', 'BNG'),
+  jetBoat: simpleBadge('#0288d1', 'JET'),
+  keaRaid: simpleBadge('#558b2f', 'KEA'),
+  polarBlast: simpleBadge('#29b6f6', 'ICE'),
+  mudBomb: simpleBadge('#6d4c41', 'MUD'),
+  sandflies: simpleBadge('#455a64', 'FLY'),
+  southernCross: simpleBadge('#fbc02d', '★'),
 };
 
 /** Draw the item box. id null draws the empty frame. */

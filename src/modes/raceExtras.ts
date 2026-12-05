@@ -105,6 +105,12 @@ export function attachRaceExtras(
         case 'pad':
           if (mine) ctx.audio.turbo(1);
           break;
+        case 'draft':
+          if (mine) {
+            ctx.audio.turbo(1);
+            ctx.hud.say('Slipstream!');
+          }
+          break;
         case 'cattleStop':
           if (mine) {
             ctx.audio.play('rattle');

@@ -29,6 +29,9 @@ const PLACES: Partial<Record<BiomeId, string[]>> = {
     'Raupō',
     'Mānuka',
   ],
+  beach: ['Golden Bay', 'Driftwood', 'Shellbank', 'Tidepool', 'Dunes', 'Surf Break', 'Pōhutukawa'],
+  alpine: ['Powder Ridge', 'Glacier', 'Tussock', 'Chairlift', 'Snowline', 'Summit'],
+  volcanic: ['Basalt', 'Crater Rim', 'Ash Flats', 'Obsidian', 'Caldera', 'Lava Flow'],
 };
 
 const DESCRIPTORS: Record<SignatureId | 'any', string[]> = {
