@@ -44,6 +44,7 @@ export class App {
     this.save = loadSave();
     this.hud = new Hud(root);
     this.hud.show(false);
+    this.hud.onReset = () => this.session?.resetPlayer();
     this.debug = new DebugOverlay(root);
     this.touch = new TouchControls(root, this.save.settings.steering);
     this.input.touch = this.touch;
@@ -55,6 +56,8 @@ export class App {
       if (a === 'pause' && this.session) {
         if (this.session.paused) this.actions().resume();
         else this.pause();
+      } else if (a === 'reset' && this.session && !this.session.paused) {
+        this.session.resetPlayer();
       }
     };
     window.addEventListener('blur', () => {

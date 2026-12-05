@@ -50,7 +50,7 @@ export class TouchControls {
       <div class="tc-right">
         <button class="tc-btn tc-item" data-k="item" aria-label="Use item">ITEM</button>
         <button class="tc-btn tc-drift" data-k="drift" aria-label="Hop and drift">DRIFT</button>
-        <button class="tc-btn tc-brake" data-k="brake" aria-label="Brake">BRAKE</button>
+        <button class="tc-btn tc-brake" data-k="brake" aria-label="Brake or reverse">BRAKE / REV</button>
         <button class="tc-btn tc-gas" data-k="gas" aria-label="Accelerate">GO</button>
       </div>`;
     parent.appendChild(this.el);

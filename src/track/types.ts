@@ -30,7 +30,8 @@ export type FeatureType =
   | 'tunnel'
   | 'verticalLoop'
   | 'medianSplit'
-  | 'forkSplit';
+  | 'forkSplit'
+  | 'skyDrop';
 
 export interface BranchPath {
   startS: number;

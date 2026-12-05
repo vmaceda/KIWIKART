@@ -1,5 +1,5 @@
 /** Keyboard state with remappable bindings. */
-export type Action = 'up' | 'down' | 'left' | 'right' | 'drift' | 'item' | 'pause' | 'lookBack';
+export type Action = 'up' | 'down' | 'left' | 'right' | 'drift' | 'item' | 'pause' | 'lookBack' | 'reset';
 
 export const DEFAULT_KEYS: Record<Action, string[]> = {
   up: ['ArrowUp', 'KeyW'],
@@ -10,6 +10,7 @@ export const DEFAULT_KEYS: Record<Action, string[]> = {
   item: ['KeyX', 'KeyJ', 'ShiftLeft', 'ControlLeft'],
   pause: ['Escape', 'KeyP'],
   lookBack: ['KeyC'],
+  reset: ['KeyR'],
 };
 
 export class Keyboard {

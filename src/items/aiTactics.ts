@@ -48,12 +48,18 @@ export function aiItemDecision(sim: RaceSim, items: ItemsModule, k: Kart, st: Ka
   const threatened = items.incoming(k);
   switch (k.item) {
     case 'flatWhite':
+    case 'tripleShot':
+    case 'hokeyPokey':
       return { use: straightAhead(sim, k, 50) || st.holdT > st.ai.holdMax, trail: false, aim: 0 };
+    case 'sheepStampede':
+      return { use: k.place > 1 || st.holdT > st.ai.holdMax * 1.4, trail: false, aim: 0 };
     case 'no8Wire':
       return { use: threatened || st.holdT > st.ai.holdMax * 0.5, trail: false, aim: 0 };
     case 'kereru':
       return { use: k.place > 1 || st.holdT > st.ai.holdMax * 2, trail: false, aim: 0 };
-    case 'pavSplat': {
+    case 'pavSplat':
+    case 'roadworks':
+    case 'dodgyBin': {
       const behind = nearest(sim, k, false, A.dropWhenBehind);
       if (behind && Math.abs(behind.dl) < 3) return { use: true, trail: true, aim: -1 };
       const ahead = nearest(sim, k, true, ITEMS.pavSplat.lobAhead + 6);
@@ -62,7 +68,9 @@ export function aiItemDecision(sim: RaceSim, items: ItemsModule, k: Kart, st: Ka
       // Keep it trailing as a shield while a homing bird is coming, otherwise drop it eventually.
       return { use: !threatened && st.holdT > st.ai.holdMax, trail: true, aim: -1 };
     }
-    case 'gumboot': {
+    case 'gumboot':
+    case 'tripleGumboots':
+    case 'jandal': {
       const ahead = nearest(sim, k, true, A.gumbootAimRange);
       if (ahead && Math.abs(ahead.dl) < A.gumbootAimLateral && straightAhead(sim, k, Math.min(30, ahead.gap)))
         return { use: true, trail: true, aim: 1 };

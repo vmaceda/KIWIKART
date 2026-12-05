@@ -139,12 +139,121 @@ function no8Wire(c: Ctx): void {
   c.fillText('8', 48, 51);
 }
 
+function tripleShot(c: Ctx): void {
+  c.save();
+  c.translate(-16, 6);
+  c.scale(0.6, 0.6);
+  flatWhite(c);
+  c.restore();
+  c.save();
+  c.translate(22, 6);
+  c.scale(0.6, 0.6);
+  flatWhite(c);
+  c.restore();
+  c.save();
+  c.translate(18, 22);
+  c.scale(0.6, 0.6);
+  flatWhite(c);
+  c.restore();
+}
+
+function tripleGumboots(c: Ctx): void {
+  c.save();
+  c.translate(-12, 8);
+  c.scale(0.62, 0.62);
+  gumboot(c);
+  c.restore();
+  c.save();
+  c.translate(26, 8);
+  c.scale(0.62, 0.62);
+  gumboot(c);
+  c.restore();
+  c.save();
+  c.translate(18, 24);
+  c.scale(0.62, 0.62);
+  gumboot(c);
+  c.restore();
+}
+
+function jandal(c: Ctx): void {
+  c.fillStyle = '#0288d1';
+  c.strokeStyle = '#2a2238';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.ellipse(48, 48, 16, 30, -0.3, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.strokeStyle = '#ffd54f';
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(36, 46);
+  c.lineTo(46, 30);
+  c.lineTo(58, 44);
+  c.stroke();
+}
+
+function hokeyPokey(c: Ctx): void {
+  circle(c, 48, 48, 26, '#ffb300');
+  circle(c, 42, 42, 8, '#ffe082');
+  circle(c, 58, 56, 6, '#ffe082');
+  c.fillStyle = '#ffffff';
+  c.font = '700 24px Fredoka, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('★', 48, 49);
+}
+
+function sheepStampede(c: Ctx): void {
+  circle(c, 34, 52, 16, '#f5f5f0');
+  circle(c, 58, 46, 18, '#f5f5f0');
+  circle(c, 68, 44, 9, '#2a2238');
+  circle(c, 42, 50, 8, '#2a2238');
+}
+
+function roadworks(c: Ctx): void {
+  c.fillStyle = '#ff6f00';
+  c.strokeStyle = '#2a2238';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(48, 16);
+  c.lineTo(68, 76);
+  c.lineTo(28, 76);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#ffffff';
+  c.fillRect(37, 46, 22, 10);
+}
+
+function dodgyBin(c: Ctx): void {
+  c.fillStyle = '#7b1fa2';
+  c.strokeStyle = '#2a2238';
+  c.lineWidth = 3;
+  c.fillRect(24, 34, 48, 40);
+  c.strokeRect(24, 34, 48, 40);
+  c.fillStyle = '#e0e0e0';
+  c.fillRect(20, 24, 56, 12);
+  c.strokeRect(20, 24, 56, 12);
+  c.fillStyle = '#ff5252';
+  c.font = '700 22px Fredoka, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('!', 48, 54);
+}
+
 const DRAW: Partial<Record<ItemId, (c: Ctx) => void>> = {
   flatWhite,
   pavSplat: pav,
   gumboot,
   kereru,
   no8Wire,
+  tripleShot,
+  tripleGumboots,
+  jandal,
+  hokeyPokey,
+  sheepStampede,
+  roadworks,
+  dodgyBin,
 };
 
 /** Draw the item box. id null draws the empty frame. */

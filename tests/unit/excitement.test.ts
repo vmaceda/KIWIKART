@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { ItemsModule } from '../../src/items/itemSystem';
+import { RaceSim } from '../../src/race/raceSim';
+import { STARTERS } from '../../src/characters/registry';
 import { AiDriver } from '../../src/ai/driver';
 import { speedProfile } from '../../src/ai/speedProfile';
 import { LICENCES } from '../../src/config/classes';
@@ -97,5 +100,84 @@ describe('Excitement features: loops, tunnels, split roads & faster karts', () =
     }
     expect(enteredBranch).toBe(true);
     expect(fk.branch).toBe(-1);
+  });
+
+  it('launches karts high into the air off a skyDrop ramp', () => {
+    const rng = new Rng('skydrop-find');
+    let skyTrack = null;
+    for (let i = 0; i < 60; i++) {
+      const { track } = generateTrack(makeSeedCode('farm', 'medium', () => rng.next()));
+      if (track.features.some((f) => f.type === 'skyDrop')) {
+        skyTrack = track;
+        break;
+      }
+    }
+    expect(skyTrack).not.toBeNull();
+    const space = new TrackSpace(skyTrack!);
+    const sd = skyTrack!.features.find((f) => f.type === 'skyDrop')!;
+    const k = makeKartState(space, sd.s + sd.len - 4, 0);
+    k.speed = 30;
+    const stats = makeStats(29, 'medium', { spd: 3, acc: 3, hdl: 3, wt: 3, off: 3 });
+    let launched = false;
+    for (let s = 0; s < 120; s++) {
+      const ev = stepKart(k, { ...emptyInput(), throttle: 1 }, stats, space, SIM_DT);
+      if (ev.launch) launched = true;
+    }
+    expect(launched).toBe(true);
+  });
+
+  it('spawns parachute chilly bins and executes all 7 new power-ups', () => {
+    const { track } = generateTrack('FRM-7KQ2-M9X');
+    const sim = new RaceSim({
+      track,
+      seed: 'items-v2',
+      licence: 'restricted',
+      player: STARTERS[0],
+      rivals: STARTERS.slice(1),
+      laps: 3,
+      autopilot: false,
+      pace: 'off',
+    });
+    const items = new ItemsModule(sim);
+    sim.modules.push(items);
+    sim.time = 0;
+    sim.phase = 'racing';
+
+    // Advance 7s to trigger first parachute drop
+    for (let i = 0; i < 120 * 7; i++) sim.step(SIM_DT, emptyInput());
+    expect(items.parachutes.length).toBeGreaterThanOrEqual(1);
+
+    const p = sim.player;
+    items.give(p, 'tripleShot');
+    expect(p.itemCount).toBe(3);
+    items.fire(p, 0);
+    expect(p.itemCount).toBe(2);
+
+    items.give(p, 'tripleGumboots');
+    expect(p.itemCount).toBe(3);
+    items.fire(p, 1);
+    expect(items.boots.length).toBeGreaterThanOrEqual(1);
+
+    items.give(p, 'jandal');
+    items.fire(p, 1);
+    expect(items.jandals.length).toBe(1);
+
+    items.give(p, 'hokeyPokey');
+    items.fire(p, 0);
+    expect(p.shieldT).toBeGreaterThan(3);
+
+    items.give(p, 'sheepStampede');
+    items.fire(p, 1);
+    expect(items.stampedes.length).toBe(4);
+
+    items.give(p, 'roadworks');
+    items.fire(p, -1);
+    expect(items.cones.length).toBe(1);
+
+    const beforeBins = items.bins.length;
+    items.give(p, 'dodgyBin');
+    items.fire(p, -1);
+    expect(items.bins.length).toBe(beforeBins + 1);
+    expect(items.bins[items.bins.length - 1].dodgy).toBe(true);
   });
 });

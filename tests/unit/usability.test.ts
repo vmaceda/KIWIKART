@@ -7,6 +7,8 @@ import { TrackSpace } from '../../src/physics/trackSpace';
 import { makeKartState } from '../../src/physics/kartController';
 import { pickRaceTrack, RACE_TRACKS, TITLE_TRACK, PODIUM_TRACK } from '../../src/audio/musicPlayer';
 import { RaceAudio } from '../../src/audio/raceAudio';
+import { triggerHaptics } from '../../src/input/haptics';
+import { DEFAULT_KEYS } from '../../src/input/keyboard';
 
 function mockGamepad(opts: {
   axes?: number[];
@@ -106,5 +108,34 @@ describe('Usability: Gamepad, Camera Viewport & Soundtrack', () => {
     // pickRaceTrack rotates away from exclude when multiple tracks exist
     const other = pickRaceTrack(() => 0, RACE_TRACKS[0]);
     expect(other).toBe(RACE_TRACKS[1]);
+  });
+
+  it('triggers phone and gamepad vibration safely and binds KeyR to reset', () => {
+    let vibrated = 0;
+    let rumbled = false;
+    Object.defineProperty(globalThis, 'navigator', {
+      value: {
+        vibrate: (ms: number) => {
+          vibrated = ms;
+          return true;
+        },
+        getGamepads: () => [
+          {
+            connected: true,
+            vibrationActuator: {
+              playEffect: () => {
+                rumbled = true;
+                return Promise.resolve('complete');
+              },
+            },
+          },
+        ],
+      },
+      configurable: true,
+    });
+    triggerHaptics(75, 0.6, 0.4);
+    expect(vibrated).toBe(75);
+    expect(rumbled).toBe(true);
+    expect(DEFAULT_KEYS.reset).toContain('KeyR');
   });
 });

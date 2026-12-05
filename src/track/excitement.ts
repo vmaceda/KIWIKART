@@ -125,24 +125,45 @@ export function placeExcitementFeatures(
   const branches: BranchPath[] = [];
 
   // Target 1-2 excitement features per track so every seed feels distinct without overcrowding.
-  const order = rng.shuffle(['verticalLoop', 'tunnel', 'medianSplit', 'forkSplit'] as const);
+  const order = rng.shuffle(['verticalLoop', 'skyDrop', 'tunnel', 'medianSplit', 'forkSplit'] as const);
   const targetCount = rng.chance(0.65) ? 2 : 1;
 
   for (const kind of order) {
     if (features.length >= targetCount) break;
 
     if (kind === 'verticalLoop') {
-      const len = 26;
+      const double = rng.chance(0.35);
+      const loops = double ? 2 : 1;
+      const len = double ? 28 : 16;
       const s = findSpan(d, rng, occ, len, 1 / 240, true);
       if (s < 0) continue;
       occ.take(s + Math.floor(len / 2), Math.floor(len / 2) + 14);
-      const halfW = Math.min(d.wL[s], d.wR[s], 6.5);
+      const halfW = Math.min(d.wL[s], d.wR[s], 6.2);
       features.push({
         type: 'verticalLoop',
         s,
         len,
         lateral: 0,
-        data: [8.5, 4.2, halfW],
+        data: [9.5, 4.6, halfW, loops],
+      });
+    } else if (kind === 'skyDrop') {
+      const len = 36;
+      const s = findSpan(d, rng, occ, len + 42, 1 / 180, true);
+      if (s < 0) continue;
+      occ.take(s + Math.floor((len + 42) / 2), Math.floor((len + 42) / 2) + 6);
+      features.push({
+        type: 'skyDrop',
+        s,
+        len,
+        lateral: 0,
+        data: [11], // peak height in metres
+      });
+      features.push({
+        type: 'boostPad',
+        s: (s + 4) % d.n,
+        len: 7,
+        lateral: 0,
+        data: [],
       });
     } else if (kind === 'tunnel') {
       const len = rng.int(48, 72);

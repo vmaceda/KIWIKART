@@ -9,12 +9,29 @@ import { Rng } from '../core/rng';
 import { boost } from '../physics/kartController';
 import type { Kart, RaceSim, SimModule } from '../race/raceSim';
 import { aiItemDecision } from './aiTactics';
-import type { BirdObj, Bin, BootObj, KartItemState, KiwiPickup, PavObj } from './types';
+import type {
+  BirdObj,
+  Bin,
+  BootObj,
+  JandalObj,
+  KartItemState,
+  KiwiPickup,
+  ParachuteDrop,
+  PavObj,
+  StampedeObj,
+} from './types';
 
 export const ITEM_ORDER = Object.keys(ODDS) as ItemId[];
 export const itemIndex = (id: ItemId): number => ITEM_ORDER.indexOf(id);
 
-const TRAILABLE: ReadonlySet<ItemId> = new Set(['pavSplat', 'gumboot']);
+const TRAILABLE: ReadonlySet<ItemId> = new Set([
+  'pavSplat',
+  'gumboot',
+  'tripleGumboots',
+  'jandal',
+  'roadworks',
+  'dodgyBin',
+]);
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class ItemsModule implements SimModule {
@@ -23,11 +40,17 @@ export class ItemsModule implements SimModule {
   readonly pavs: PavObj[] = [];
   readonly boots: BootObj[] = [];
   readonly birds: BirdObj[] = [];
+  readonly jandals: JandalObj[] = [];
+  readonly stampedes: StampedeObj[] = [];
+  readonly cones: PavObj[] = [];
+  readonly parachutes: ParachuteDrop[] = [];
   readonly per: KartItemState[] = [];
   /** Counts of items used, by id (telemetry for tests and tuning). */
   readonly used: Partial<Record<ItemId, number>> = {};
   private rng: Rng;
   private nextId = 1;
+  private parachuteTimer = 6;
+  private rushT: number[] = [];
 
   constructor(private sim: RaceSim) {
     this.rng = new Rng(`${sim.opts.seed}|items`);
@@ -48,7 +71,8 @@ export class ItemsModule implements SimModule {
           }),
         );
     }
-    for (let i = 0; i < sim.karts.length; i++)
+    for (let i = 0; i < sim.karts.length; i++) {
+      this.rushT.push(0);
       this.per.push({
         pending: null,
         trailing: false,
@@ -56,6 +80,7 @@ export class ItemsModule implements SimModule {
         holdT: 0,
         ai: { delay: 1, holdMax: 6 },
       });
+    }
   }
 
   /** Distance in metres between kart k and a track-space point, plus the signed along-track gap (point minus kart). */
@@ -73,23 +98,60 @@ export class ItemsModule implements SimModule {
     if (sim.phase !== 'racing') return;
     for (const k of sim.karts) {
       if (k.shieldT > 0) k.shieldT = Math.max(0, k.shieldT - dt);
+      if (this.rushT[k.index] > 0) {
+        this.rushT[k.index] = Math.max(0, this.rushT[k.index] - dt);
+        for (const o of sim.karts) {
+          if (o === k || !this.active(o)) continue;
+          if (this.sep(o, k.st.proj.s, k.st.proj.lateral).d < 2.5) this.hit(o, k.index, 'hokeyPokey');
+        }
+      }
       this.pickups(k, dt);
       this.roulette(k, dt);
       this.useItems(k, dt);
     }
     this.stepPickups(dt);
+    this.stepParachutes(dt);
     this.stepPavs(dt);
+    this.stepCones(dt);
     this.stepBoots(dt);
     this.stepBirds(dt);
+    this.stepJandals(dt);
+    this.stepStampedes(dt);
   }
 
   // --- Pickups ---------------------------------------------------------------------------------
 
   private pickups(k: Kart, _dt: number): void {
-    if (!this.active(k) || !k.st.grounded) return;
-    for (const b of this.bins) {
+    if (!this.active(k)) return;
+    // Parachute chilly bins can be caught mid-air or after landing!
+    for (let i = this.parachutes.length - 1; i >= 0; i--) {
+      const ch = this.parachutes[i];
+      const { d } = this.sep(k, ch.s, ch.lateral);
+      const groundY = this.sim.track.height(this.sim.track.wrap(Math.floor(ch.s)), 0, ch.lateral);
+      if (d <= ITEMS.parachute.radius && Math.abs(k.st.y - (groundY + ch.height)) <= 3.5) {
+        this.parachutes.splice(i, 1);
+        this.sim.emit({ type: 'custom', name: 'bin', kart: k.index });
+        if (k.st.kiwifruit < KART.kiwifruit.max) {
+          k.st.kiwifruit = Math.min(KART.kiwifruit.max, k.st.kiwifruit + 2);
+          this.sim.emit({ type: 'custom', name: 'kiwi', kart: k.index, data: k.st.kiwifruit });
+        }
+        if (k.item === null) {
+          const got = pickItem(k.place, this.rng.next(), undefined, this.sim.karts.length);
+          this.give(k, got);
+          this.sim.emit({ type: 'custom', name: 'itemGet', kart: k.index, data: itemIndex(got) });
+        }
+      }
+    }
+    if (!k.st.grounded) return;
+    for (let bi = this.bins.length - 1; bi >= 0; bi--) {
+      const b = this.bins[bi];
       if (b.respawnT > 0) continue;
       if (this.sep(k, b.s, b.lateral).d > ITEMS.bin.radius) continue;
+      if (b.dodgy) {
+        this.bins.splice(bi, 1);
+        this.hit(k, k.index, 'dodgyBin');
+        continue;
+      }
       b.respawnT = ITEMS.bin.respawn;
       this.sim.emit({ type: 'custom', name: 'bin', kart: k.index });
       if (k.item === null && k.rouletteT <= 0) {
@@ -127,7 +189,7 @@ export class ItemsModule implements SimModule {
     k.rouletteT = 0;
     const st = this.per[k.index];
     k.item = st.pending;
-    k.itemCount = 1;
+    k.itemCount = k.item === 'tripleShot' || k.item === 'tripleGumboots' ? 3 : 1;
     st.pending = null;
     st.holdT = 0;
     st.ai.delay = this.rng.range(...ITEMS.ai.useDelay);
@@ -138,7 +200,7 @@ export class ItemsModule implements SimModule {
   /** Give a kart an item directly (tests, debug). */
   give(k: Kart, id: ItemId): void {
     k.item = id;
-    k.itemCount = 1;
+    k.itemCount = id === 'tripleShot' || id === 'tripleGumboots' ? 3 : 1;
     k.rouletteT = 0;
     this.per[k.index].holdT = 0;
   }
@@ -192,11 +254,61 @@ export class ItemsModule implements SimModule {
     const s = k.st.proj.s;
     switch (id) {
       case 'flatWhite':
+      case 'tripleShot':
         boost(k.st, ITEMS.flatWhite.boost, 2);
         break;
       case 'no8Wire':
         k.shieldT = ITEMS.no8Wire.shield;
         break;
+      case 'hokeyPokey':
+        k.shieldT = Math.max(k.shieldT, ITEMS.hokeyPokey.duration);
+        this.rushT[k.index] = ITEMS.hokeyPokey.duration;
+        boost(k.st, ITEMS.hokeyPokey.duration, 2);
+        break;
+      case 'roadworks':
+        this.cones.push({
+          id: this.nextId++,
+          s: tr.wrap(s - ITEMS.roadworks.dropBehind / tr.sp),
+          lateral: k.st.proj.lateral,
+          owner: k.index,
+          age: 0,
+          airT: 0,
+          vs: 0,
+        });
+        while (this.cones.length > 10) this.cones.shift();
+        break;
+      case 'dodgyBin':
+        this.bins.push({
+          s: tr.wrap(s - ITEMS.dodgyBin.dropBehind / tr.sp),
+          lateral: k.st.proj.lateral,
+          respawnT: 0,
+          dodgy: true,
+        });
+        break;
+      case 'jandal':
+        this.jandals.push({
+          id: this.nextId++,
+          s: tr.wrap(s + 2.2 / tr.sp),
+          lateral: k.st.proj.lateral,
+          owner: k.index,
+          age: 0,
+          returning: false,
+        });
+        break;
+      case 'sheepStampede': {
+        const count = ITEMS.sheepStampede.count;
+        for (let c = 0; c < count; c++) {
+          const lat = -4.5 + (c / (count - 1)) * 9;
+          this.stampedes.push({
+            id: this.nextId++,
+            s: tr.wrap(s + (3 + c * 1.5) / tr.sp),
+            lateral: lat,
+            owner: k.index,
+            age: 0,
+          });
+        }
+        break;
+      }
       case 'pavSplat': {
         if (aim > 0) {
           const P = ITEMS.pavSplat;
@@ -217,7 +329,8 @@ export class ItemsModule implements SimModule {
           });
         break;
       }
-      case 'gumboot': {
+      case 'gumboot':
+      case 'tripleGumboots': {
         const dir: 1 | -1 = aim < 0 ? -1 : 1;
         const rel = Math.max(-0.35, Math.min(0.35, wrapAngle(k.st.heading - tr.headingAt(k.st.proj.i))));
         const vLat = dir > 0 ? ITEMS.gumboot.speed * Math.sin(rel) : 0;
@@ -439,5 +552,95 @@ export class ItemsModule implements SimModule {
 
   isTrailing(k: Kart): boolean {
     return this.per[k.index].trailing;
+  }
+
+  private stepParachutes(dt: number): void {
+    const P = ITEMS.parachute;
+    this.parachuteTimer -= dt;
+    if (this.parachuteTimer <= 0 && this.parachutes.length < 3) {
+      this.parachuteTimer = P.interval;
+      const leader = this.sim.karts.reduce((a, b) => (b.dist > a.dist ? b : a), this.sim.karts[0]);
+      const dropS = this.sim.track.wrap(leader.st.proj.s + this.rng.range(45, 95) / this.sim.track.sp);
+      this.parachutes.push({
+        id: this.nextId++,
+        s: dropS,
+        lateral: this.rng.range(-4, 4),
+        height: P.dropHeight,
+        life: P.life,
+        phase: this.rng.range(0, Math.PI * 2),
+      });
+    }
+    for (let i = this.parachutes.length - 1; i >= 0; i--) {
+      const ch = this.parachutes[i];
+      ch.height = Math.max(0, ch.height - P.fallSpeed * dt);
+      ch.life -= dt;
+      if (ch.life <= 0) this.parachutes.splice(i, 1);
+    }
+  }
+
+  private stepCones(dt: number): void {
+    for (let i = this.cones.length - 1; i >= 0; i--) {
+      const p = this.cones[i];
+      p.age += dt;
+      for (const k of this.sim.karts) {
+        if (!this.active(k) || !k.st.grounded) continue;
+        if (k.index === p.owner && p.age < 0.6) continue;
+        const { d, ds } = this.sep(k, p.s, p.lateral);
+        if (d > ITEMS.roadworks.radius) continue;
+        this.cones.splice(i, 1);
+        if (!this.blockedFromBehind(k, ds)) this.hit(k, p.owner, 'roadworks');
+        break;
+      }
+    }
+  }
+
+  private stepJandals(dt: number): void {
+    const tr = this.sim.track;
+    const J = ITEMS.jandal;
+    for (let i = this.jandals.length - 1; i >= 0; i--) {
+      const j = this.jandals[i];
+      j.age += dt;
+      if (j.age > J.returnAt) j.returning = true;
+      const dir = j.returning ? -1 : 1;
+      j.s = tr.wrap(j.s + (dir * J.speed * dt) / tr.sp);
+      if (j.returning) {
+        const owner = this.sim.karts[j.owner];
+        j.lateral += (owner.st.proj.lateral - j.lateral) * Math.min(1, dt * 4);
+      }
+      if (j.age > J.life) {
+        this.jandals.splice(i, 1);
+        continue;
+      }
+      for (const k of this.sim.karts) {
+        if (!this.active(k) || k.index === j.owner) continue;
+        const { d, ds } = this.sep(k, j.s, j.lateral);
+        if (d > J.radius) continue;
+        this.jandals.splice(i, 1);
+        if (!this.blockedFromBehind(k, ds)) this.hit(k, j.owner, 'jandal');
+        break;
+      }
+    }
+  }
+
+  private stepStampedes(dt: number): void {
+    const tr = this.sim.track;
+    const S = ITEMS.sheepStampede;
+    for (let i = this.stampedes.length - 1; i >= 0; i--) {
+      const sh = this.stampedes[i];
+      sh.age += dt;
+      sh.s = tr.wrap(sh.s + (S.speed * dt) / tr.sp);
+      if (sh.age > S.life) {
+        this.stampedes.splice(i, 1);
+        continue;
+      }
+      for (const k of this.sim.karts) {
+        if (!this.active(k) || !k.st.grounded || k.index === sh.owner) continue;
+        const { d, ds } = this.sep(k, sh.s, sh.lateral);
+        if (d > S.radius) continue;
+        this.stampedes.splice(i, 1);
+        if (!this.blockedFromBehind(k, ds)) this.hit(k, sh.owner, 'sheepStampede');
+        break;
+      }
+    }
   }
 }

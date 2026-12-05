@@ -65,11 +65,24 @@ export const ODDS: Record<ItemId, [number, number, number, number, number]> = {
   jetBoat: [0, 0, 0, 5, 12],
   keaRaid: [0, 0, 0, 2, 4],
   polarBlast: [0, 0, 0, 1, 3],
-  sheepStampede: [0, 0, 0, 1, 3],
+  sheepStampede: [0, 3, 6, 8, 10],
 };
 
 /** Items implemented so far (Phase 4). The roller only offers these. */
-export const ENABLED_ITEMS: ItemId[] = ['pavSplat', 'gumboot', 'no8Wire', 'flatWhite', 'kereru'];
+export const ENABLED_ITEMS: ItemId[] = [
+  'pavSplat',
+  'gumboot',
+  'no8Wire',
+  'flatWhite',
+  'kereru',
+  'tripleShot',
+  'tripleGumboots',
+  'jandal',
+  'hokeyPokey',
+  'sheepStampede',
+  'roadworks',
+  'dodgyBin',
+];
 
 export const ITEMS = {
   bin: { radius: 1.7, respawn: 2.0, roulette: 1.6 },
@@ -79,6 +92,12 @@ export const ITEMS = {
   gumboot: { speed: 48, radius: 1.5, bounces: 5, life: 7, armTime: 0.35 },
   kereru: { speed: 52, radius: 1.8, life: 14, turn: 6, diveDist: 6 },
   no8Wire: { shield: 10 },
+  jandal: { speed: 44, radius: 1.6, returnAt: 1.1, life: 2.4 },
+  hokeyPokey: { duration: 4.2 },
+  sheepStampede: { count: 4, speed: 46, radius: 1.6, life: 5 },
+  roadworks: { radius: 1.7, dropBehind: 3.2 },
+  dodgyBin: { radius: 1.7, dropBehind: 3.2 },
+  parachute: { interval: 15, dropHeight: 24, fallSpeed: 6, radius: 2.2, life: 24 },
   /** Blocking with a held item: only hits from behind (within this many metres back) are blocked. */
   trailBlockBehind: 3,
   warnRange: 140,

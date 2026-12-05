@@ -520,7 +520,9 @@ export function stepKart(
     // Leaving a jump lip at speed launches the kart.
     if (track.isLip(p.i) && k.speed > 8) {
       k.grounded = false;
-      k.vy = k.speed * 0.17;
+      const isSky = track.height(p.i, 0, 0) - track.t.py[p.i] > 3;
+      k.vy = k.speed * (isSky ? 0.22 : 0.17);
+      if (isSky) boost(k, 1.0, 1);
       k.trickWindow = KART.air.trickWindow;
       ev.launch = true;
     }

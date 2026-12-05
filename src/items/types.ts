@@ -51,6 +51,32 @@ export interface BirdObj {
   age: number;
 }
 
+export interface JandalObj {
+  id: number;
+  s: number;
+  lateral: number;
+  owner: number;
+  age: number;
+  returning: boolean;
+}
+
+export interface StampedeObj {
+  id: number;
+  s: number;
+  lateral: number;
+  owner: number;
+  age: number;
+}
+
+export interface ParachuteDrop {
+  id: number;
+  s: number;
+  lateral: number;
+  height: number;
+  life: number;
+  phase: number;
+}
+
 export interface KartItemState {
   pending: ItemId | null;
   trailing: boolean;

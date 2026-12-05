@@ -102,6 +102,41 @@ class Pool {
   }
 }
 
+function parachuteGeo(): THREE.BufferGeometry {
+  const k = new MeshKit();
+  // Chilly bin payload
+  k.box(0.85, 0.55, 0.58, '#1e88e5', [0, 0, 0]);
+  k.box(0.92, 0.14, 0.64, '#f5f5f5', [0, 0.3, 0]);
+  // Parachute cords + red-and-white canopy
+  k.cyl(0.02, 0.02, 1.5, '#eeeeee', [-0.38, 1.05, 0], [0, 0, 0.25]);
+  k.cyl(0.02, 0.02, 1.5, '#eeeeee', [0.38, 1.05, 0], [0, 0, -0.25]);
+  k.sphere(1.15, '#e53935', [0, 1.85, 0], [1.1, 0.55, 1.1]);
+  k.sphere(0.75, '#ffffff', [0, 2.02, 0], [1.0, 0.45, 1.0]);
+  return k.build();
+}
+
+function coneGeo(): THREE.BufferGeometry {
+  const k = new MeshKit();
+  k.box(1.1, 0.12, 1.1, '#263238', [0, 0.06, 0]);
+  k.cone(0.42, 1.15, '#ff6f00', [0, 0.65, 0]);
+  k.cyl(0.24, 0.3, 0.22, '#ffffff', [0, 0.68, 0]);
+  return k.build();
+}
+
+function jandalGeo(): THREE.BufferGeometry {
+  const k = new MeshKit();
+  k.box(0.55, 0.14, 1.15, '#0288d1', [0, 0.12, 0]);
+  k.torus(0.22, 0.05, '#ffd54f', [0, 0.22, 0.12], [Math.PI / 2, 0, 0]);
+  return k.build();
+}
+
+function stampedeGeo(): THREE.BufferGeometry {
+  const k = new MeshKit();
+  k.sphere(0.62, '#f5f5f0', [0, 0.55, 0], [0.9, 0.85, 1.25]);
+  k.sphere(0.32, '#2a2238', [0, 0.68, 0.68]);
+  return k.build();
+}
+
 export class ItemViews {
   readonly group = new THREE.Group();
   private bins: Pool;
@@ -109,6 +144,10 @@ export class ItemViews {
   private pavs: Pool;
   private boots: Pool;
   private birds: Pool;
+  private parachutes: Pool;
+  private cones: Pool;
+  private jandals: Pool;
+  private stampedes: Pool;
   private shields: THREE.Mesh[] = [];
   private t = 0;
 
@@ -117,12 +156,27 @@ export class ItemViews {
     private items: ItemsModule,
   ) {
     const mat = toonVC();
-    this.bins = new Pool(chillyBinGeo(), Math.max(1, items.bins.length), mat);
+    this.bins = new Pool(chillyBinGeo(), Math.max(1, items.bins.length + 12), mat);
     this.kiwis = new Pool(kiwifruitGeo(), items.kiwis.length + 64, mat);
     this.pavs = new Pool(pavGeo(), 24, mat);
     this.boots = new Pool(gumbootGeo(), 24, mat);
     this.birds = new Pool(kereruGeo(), 12, mat);
-    for (const p of [this.bins, this.kiwis, this.pavs, this.boots, this.birds]) this.group.add(p.mesh);
+    this.parachutes = new Pool(parachuteGeo(), 6, mat);
+    this.cones = new Pool(coneGeo(), 14, mat);
+    this.jandals = new Pool(jandalGeo(), 12, mat);
+    this.stampedes = new Pool(stampedeGeo(), 24, mat);
+    for (const p of [
+      this.bins,
+      this.kiwis,
+      this.pavs,
+      this.boots,
+      this.birds,
+      this.parachutes,
+      this.cones,
+      this.jandals,
+      this.stampedes,
+    ])
+      this.group.add(p.mesh);
     const shieldMat = new THREE.MeshBasicMaterial({
       color: '#b9c2c9',
       wireframe: true,
@@ -140,7 +194,17 @@ export class ItemViews {
 
   /** Make every pool draw once (used for the load-time shader warm-up). */
   warm(): void {
-    for (const p of [this.bins, this.kiwis, this.pavs, this.boots, this.birds]) {
+    for (const p of [
+      this.bins,
+      this.kiwis,
+      this.pavs,
+      this.boots,
+      this.birds,
+      this.parachutes,
+      this.cones,
+      this.jandals,
+      this.stampedes,
+    ]) {
       p.begin();
       p.put(0, -50, 0, 0);
       p.end();
@@ -204,7 +268,7 @@ export class ItemViews {
     this.pavs.end();
     this.boots.begin();
     for (const h of held) {
-      if (h.id !== 'gumboot') continue;
+      if (h.id !== 'gumboot' && h.id !== 'tripleGumboots') continue;
       const k = this.sim.karts[h.i];
       const kp = kartPos(h.i);
       this.boots.put(
@@ -234,6 +298,37 @@ export class ItemViews {
       );
     }
     this.birds.end();
+
+    this.parachutes.begin();
+    for (const ch of this.items.parachutes) {
+      const p = tr.pointAt(ch.s, ch.lateral);
+      const sway = ch.height > 0.2 ? Math.sin(this.t * 2.5 + ch.phase) * 0.2 : 0;
+      this.parachutes.put(p.x, p.y + 0.5 + ch.height, p.z, spin * 0.6, 1.1, 0, sway);
+    }
+    this.parachutes.end();
+
+    this.cones.begin();
+    for (const c of this.items.cones) {
+      const p = tr.pointAt(c.s, c.lateral);
+      this.cones.put(p.x, p.y, p.z, p.heading, 1.1);
+    }
+    this.cones.end();
+
+    this.jandals.begin();
+    for (const j of this.items.jandals) {
+      const p = tr.pointAt(j.s, j.lateral);
+      this.jandals.put(p.x, p.y + 0.65, p.z, j.age * 16, 1.3);
+    }
+    this.jandals.end();
+
+    this.stampedes.begin();
+    for (const sh of this.items.stampedes) {
+      const p = tr.pointAt(sh.s, sh.lateral);
+      const hop = Math.abs(Math.sin(sh.age * 14)) * 0.35;
+      this.stampedes.put(p.x, p.y + hop, p.z, p.heading, 1.1);
+    }
+    this.stampedes.end();
+
     this.sim.karts.forEach((k, i) => {
       const m = this.shields[i];
       m.visible = k.shieldT > 0 && (k.shieldT > 2 || Math.floor(k.shieldT * 8) % 2 === 0);

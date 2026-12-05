@@ -273,6 +273,34 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       const p = P(ts.wrap(i + 2), f.lateral, 0.03);
       supports.box(3.4, 0.02, f.len, '#4fc3f7', [p.x, p.y, p.z], [0, h, 0]);
     }
+    if (f.type === 'skyDrop') {
+      const len = f.len;
+      const peak = f.data[0] ?? 11;
+      const rbSky = new Builder();
+      for (let k = 0; k < len; k++) {
+        const i = ts.wrap(f.s + k);
+        const j = ts.wrap(f.s + k + 1);
+        const u0 = k / len;
+        const u1 = (k + 1) / len;
+        const h0 = u0 * u0 * peak;
+        const h1 = u1 * u1 * peak;
+        const hw0 = Math.min(t.wL[i], t.wR[i]) - 0.5;
+        const hw1 = Math.min(t.wL[j], t.wR[j]) - 0.5;
+        const p0L = new THREE.Vector3(t.px[i] + t.tz[i] * hw0, t.py[i] + h0 + 0.05, t.pz[i] - t.tx[i] * hw0);
+        const p0R = new THREE.Vector3(t.px[i] - t.tz[i] * hw0, t.py[i] + h0 + 0.05, t.pz[i] + t.tx[i] * hw0);
+        const p1L = new THREE.Vector3(t.px[j] + t.tz[j] * hw1, t.py[j] + h1 + 0.05, t.pz[j] - t.tx[j] * hw1);
+        const p1R = new THREE.Vector3(t.px[j] - t.tz[j] * hw1, t.py[j] + h1 + 0.05, t.pz[j] + t.tx[j] * hw1);
+        const col = k >= len - 4 ? C('#ff8f00') : k % 4 < 2 ? road : road2;
+        rbSky.quad(p0R, p1R, p0L, p1L, col);
+        if (k % 6 === 0 && h0 > 0.5) {
+          supports.cyl(0.28, 0.35, h0, '#78909c', [p0L.x, t.py[i] + h0 / 2, p0L.z]);
+          supports.cyl(0.28, 0.35, h0, '#78909c', [p0R.x, t.py[i] + h0 / 2, p0R.z]);
+        }
+      }
+      group.add(
+        new THREE.Mesh(rbSky.build(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
+      );
+    }
     if (f.type === 'tunnel') {
       for (let k = 0; k <= f.len; k += 4) {
         const i = ts.wrap(f.s + k);
@@ -311,13 +339,17 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
     }
   }
 
-  // --- Vertical 360° Stunt Loops ---
+  // --- Roller-Coaster Vertical 360° (Single & Double) Stunt Loops ---
   if (ts.verticalLoops.length > 0) {
     const lb = new Builder();
+    const loopStruct = new MeshKit();
+    const spineCol = C('#37474f');
+    const trussCol = C('#546e7a');
     for (let li = 0; li < ts.verticalLoops.length; li++) {
       const vl = ts.verticalLoops[li];
-      const segs = 64;
+      const segs = 64 * vl.loops;
       const hw = vl.halfW;
+      const baseY = t.py[ts.wrap(vl.s)];
       for (let s = 0; s < segs; s++) {
         const u0 = s / segs;
         const u1 = (s + 1) / segs;
@@ -325,20 +357,60 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
         const p0R = ts.loopPose(li, u0, -hw);
         const p1L = ts.loopPose(li, u1, hw);
         const p1R = ts.loopPose(li, u1, -hw);
-        const v0L = new THREE.Vector3(p0L.x, p0L.y + 0.04, p0L.z);
-        const v0R = new THREE.Vector3(p0R.x, p0R.y + 0.04, p0R.z);
-        const v1L = new THREE.Vector3(p1L.x, p1L.y + 0.04, p1L.z);
-        const v1R = new THREE.Vector3(p1R.x, p1R.y + 0.04, p1R.z);
+        const V = (p: typeof p0L, upOff: number) =>
+          new THREE.Vector3(p.x + p.upX * upOff, p.y + p.upY * upOff, p.z + p.upZ * upOff);
+
+        // Road deck + thick steel underside box spine
+        const v0L = V(p0L, 0.04);
+        const v0R = V(p0R, 0.04);
+        const v1L = V(p1L, 0.04);
+        const v1R = V(p1R, 0.04);
+        const b0L = V(p0L, -0.65);
+        const b0R = V(p0R, -0.65);
+        const b1L = V(p1L, -0.65);
+        const b1R = V(p1R, -0.65);
         const col = s % 4 < 2 ? road : road2;
         lb.quad(v0R, v1R, v0L, v1L, col);
-        // Bright side rails
-        const r0L = new THREE.Vector3(p0L.x + p0L.upX * 0.6, p0L.y + p0L.upY * 0.6, p0L.z + p0L.upZ * 0.6);
-        const r1L = new THREE.Vector3(p1L.x + p1L.upX * 0.6, p1L.y + p1L.upY * 0.6, p1L.z + p1L.upZ * 0.6);
-        const r0R = new THREE.Vector3(p0R.x + p0R.upX * 0.6, p0R.y + p0R.upY * 0.6, p0R.z + p0R.upZ * 0.6);
-        const r1R = new THREE.Vector3(p1R.x + p1R.upX * 0.6, p1R.y + p1R.upY * 0.6, p1R.z + p1R.upZ * 0.6);
+        lb.quad(b0L, b1L, b0R, b1R, spineCol);
+        lb.quad(b0L, b1L, v0L, v1L, trussCol);
+        lb.quad(v0R, v1R, b0R, b1R, trussCol);
+
+        // Roller-coaster tubular side rails + open lattice cross-ties + arch lights
+        const r0L = V(p0L, 0.65);
+        const r1L = V(p1L, 0.65);
+        const r0R = V(p0R, 0.65);
+        const r1R = V(p1R, 0.65);
         const railCol = s % 2 === 0 ? kerbA : kerbB;
         lb.quad(v0L, v1L, r0L, r1L, railCol);
         lb.quad(r0R, r1R, v0R, v1R, railCol);
+
+        if (s % 4 === 0) {
+          // Open lattice truss rib & bright arch light
+          const mid0 = ts.loopPose(li, u0, 0);
+          loopStruct.box(
+            hw * 2 + 0.6,
+            0.25,
+            0.25,
+            '#546e7a',
+            [mid0.x - mid0.upX * 0.4, mid0.y - mid0.upY * 0.4, mid0.z - mid0.upZ * 0.4],
+          );
+        }
+        if (s % 6 === 0) {
+          loopStruct.box(0.35, 0.35, 0.35, '#ffe082', [r0L.x, r0L.y + 0.1, r0L.z]);
+          loopStruct.box(0.35, 0.35, 0.35, '#ffe082', [r0R.x, r0R.y + 0.1, r0R.z]);
+        }
+      }
+      // A-frame steel support towers anchored to the ground for each loop
+      for (let k = 0; k < vl.loops; k++) {
+        for (const frac of [0.25, 0.5, 0.75]) {
+          const u = (k + frac) / vl.loops;
+          const pL = ts.loopPose(li, u, hw + 0.6);
+          const pR = ts.loopPose(li, u, -hw - 0.6);
+          const hL = Math.max(1, pL.y - baseY);
+          const hR = Math.max(1, pR.y - baseY);
+          loopStruct.cyl(0.28, 0.42, hL, '#78909c', [pL.x, baseY + hL / 2, pL.z]);
+          loopStruct.cyl(0.28, 0.42, hR, '#78909c', [pR.x, baseY + hR / 2, pR.z]);
+        }
       }
       // Entry boost chevrons on the approach
       const h = ts.headingAt(ts.wrap(vl.s));
@@ -348,6 +420,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
     }
     group.add(
       new THREE.Mesh(lb.build(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
+      new THREE.Mesh(loopStruct.build(), toonVC()),
     );
   }
 

@@ -12,6 +12,7 @@ export interface VerticalLoopInfo {
   radius: number;
   cork: number;
   halfW: number;
+  loops: number;
   arcLen: number;
 }
 
@@ -66,17 +67,26 @@ export class TrackSpace {
         const len = Math.round(TRACK.jump.rampLength / t.spacing);
         for (let k = 0; k <= len; k++)
           this.ramp[(f.s + k) % t.n] = (k / len) * TRACK.jump.rampLength * TRACK.jump.launchSlope;
+      } else if (f.type === 'skyDrop') {
+        const len = Math.round(f.len / t.spacing);
+        const peak = f.data[0] ?? 11;
+        for (let k = 0; k <= len; k++) {
+          const u = k / len;
+          this.ramp[(f.s + k) % t.n] = u * u * peak;
+        }
       } else if (f.type === 'verticalLoop') {
-        const radius = f.data[0] ?? 8.5;
-        const cork = f.data[1] ?? 4.2;
-        const halfW = f.data[2] ?? 6.5;
+        const radius = f.data[0] ?? 9.5;
+        const cork = f.data[1] ?? 4.6;
+        const halfW = f.data[2] ?? 6.2;
+        const loops = f.data[3] ?? 1;
         this.verticalLoops.push({
           s: f.s,
           len: f.len,
           radius,
           cork,
           halfW,
-          arcLen: Math.max(f.len, 2 * Math.PI * radius),
+          loops,
+          arcLen: Math.max(f.len, 2 * Math.PI * radius * loops),
         });
       } else if (f.type === 'medianSplit') {
         this.medianSplits.push({
@@ -245,7 +255,7 @@ export class TrackSpace {
     return Math.atan2(this.t.tx[i], this.t.tz[i]);
   }
 
-  /** Evaluates the 3D world pose and up vector along a vertical 360° stunt loop at u in [0, 1]. */
+  /** Evaluates the 3D world pose and up vector along a vertical 360° (or double) stunt loop at u in [0, 1]. */
   loopPose(loopIdx: number, u: number, lateral: number): LoopPose {
     const vl = this.verticalLoops[loopIdx];
     const s0 = this.wrap(vl.s);
@@ -260,14 +270,17 @@ export class TrackSpace {
     const nz = -tx;
     const y0 = t.py[s0] + (t.py[s1] - t.py[s0]) * u;
 
-    const theta = u * Math.PI * 2;
+    const loops = vl.loops;
+    const rawPhase = u * loops;
+    const localU = u >= 1 ? 1 : rawPhase - Math.floor(rawPhase);
+    const theta = localU * Math.PI * 2;
     const R = vl.radius;
-    const fwd = u * chord + R * 1.45 * Math.sin(theta);
+    const fwd = u * chord + R * 1.15 * Math.sin(theta);
     const height = R * (1 - Math.cos(theta));
-    const latShift = vl.cork * Math.sin(Math.PI * u);
+    const latShift = vl.cork * Math.sin(Math.PI * localU);
 
-    const dFwd = chord + R * 1.45 * Math.PI * 2 * Math.cos(theta);
-    const dY = R * Math.PI * 2 * Math.sin(theta);
+    const dFwd = chord + R * 1.15 * Math.PI * 2 * loops * Math.cos(theta);
+    const dY = R * Math.PI * 2 * loops * Math.sin(theta);
     const dLen = Math.hypot(dFwd, dY) || 1;
     const tFwd = dFwd / dLen;
     const tY = dY / dLen;

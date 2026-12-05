@@ -11,6 +11,7 @@ import type { LicenceId } from '../config/classes';
 import { FixedLoop } from '../core/loop';
 import { uiRandom } from '../core/rng';
 import type { DebugOverlay } from '../debug/overlay';
+import { haptics } from '../input/haptics';
 import type { InputHub } from '../input';
 import { emptyInput, placeKart } from '../physics/kartController';
 import { ChaseCamera } from '../render/camera';
@@ -70,6 +71,7 @@ export class RaceSession {
   onFinish: ((r: RaceResult) => void) | null = null;
   private extras: RaceExtras | null = null;
   private sparkTimer = 0;
+  private stuckHintT = 0;
   private resultSent = false;
   private warning = false;
 
@@ -157,6 +159,21 @@ export class RaceSession {
       return;
     }
     this.sim.step(dt, this.sim.player.ai ? emptyInput() : input);
+    const pl = this.sim.player;
+    if (
+      this.sim.phase === 'racing' &&
+      !pl.finished &&
+      pl.rescueT <= 0 &&
+      pl.st.spinT <= 0 &&
+      pl.st.stallT <= 0 &&
+      Math.abs(pl.st.speed) < 2.5 &&
+      (input.throttle > 0.5 || input.brake > 0.5 || pl.st.offroad)
+    ) {
+      this.stuckHintT += dt;
+    } else {
+      this.stuckHintT = 0;
+    }
+    this.ctx.hud.setStuck(this.stuckHintT > 0.6);
     this.extras?.step(dt, input);
     for (const e of this.sim.drainEvents()) this.onEvent(e);
     if (this.sim.player.finished && this.finishedT < 0) this.finishedT = 0;
@@ -168,6 +185,15 @@ export class RaceSession {
         this.onFinish?.(this.result());
       }
     }
+  }
+
+  resetPlayer(): void {
+    if (!this.sim || this.sim.phase !== 'racing') return;
+    const pl = this.sim.player;
+    if (pl.finished || pl.rescueT > 0) return;
+    this.stuckHintT = 0;
+    this.ctx.hud.setStuck(false);
+    this.sim.rescue(pl, 'manual');
   }
 
   private onEvent(e: RaceEvent): void {
@@ -202,12 +228,14 @@ export class RaceSession {
         if (e.kart === pi) {
           hud.say(AFTER_RESCUE, 2);
           hud.captionText('Rescue chopper');
+          haptics.rescue();
         }
         audio.chopper(e.kart === pi);
         break;
       case 'turbo':
         if (e.kart === pi) {
           audio.turbo(e.tier);
+          haptics.boost();
           if (e.tier >= 3) hud.say(CALLOUTS[Math.floor(uiRandom() * CALLOUTS.length)]);
         }
         for (let k = 0; k < 6; k++)
@@ -224,16 +252,28 @@ export class RaceSession {
         if (e.kart === pi) audio.hop();
         break;
       case 'wall':
-        if (e.kart === pi) audio.thud(e.strength);
+        if (e.kart === pi) {
+          audio.thud(e.strength);
+          haptics.wall(e.strength);
+        }
         break;
       case 'bump':
-        if (e.a === pi || e.b === pi) audio.bump(e.strength);
+        if (e.a === pi || e.b === pi) {
+          audio.bump(e.strength);
+          haptics.bump(e.strength);
+        }
         break;
       case 'land':
-        if (e.kart === pi) audio.land();
+        if (e.kart === pi) {
+          audio.land();
+          haptics.land();
+        }
         break;
       case 'trick':
         if (e.kart === pi) hud.say('Hard out!');
+        break;
+      case 'spin':
+        if (e.kart === pi) haptics.spin();
         break;
       case 'rocket':
         if (e.kart === pi) {

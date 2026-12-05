@@ -36,6 +36,8 @@ export class Hud {
   private lollyT = 0;
   private timer: HTMLElement;
   private warn: HTMLElement;
+  private resetBtn: HTMLButtonElement;
+  onReset: (() => void) | null = null;
 
   constructor(parent: HTMLElement) {
     this.el = document.createElement('div');
@@ -47,6 +49,7 @@ export class Hud {
       <div class="hud-br"><div class="hud-speed"><b>0</b><small>km/h</small></div></div>
       <div class="hud-wrong">${WRONG_WAY}</div>
       <div class="hud-warn">!</div>
+      <button class="hud-reset" type="button" aria-label="Reset kart to track">RESET (R)</button>
       <div class="hud-callout"></div>
       <div class="hud-caption"></div>
       <div class="lollipop"><div class="lolly-sign"><div class="lolly-face">STOP</div></div><div class="lolly-pole"></div></div>
@@ -60,6 +63,11 @@ export class Hud {
     this.kiwi = q('.hud-kiwi b');
     this.wrong = q('.hud-wrong');
     this.warn = q('.hud-warn');
+    this.resetBtn = q('.hud-reset') as HTMLButtonElement;
+    this.resetBtn.addEventListener('pointerup', (e) => {
+      e.stopPropagation();
+      this.onReset?.();
+    });
     this.callout = q('.hud-callout');
     this.caption = q('.hud-caption');
     this.lolly = q('.lollipop');
@@ -190,6 +198,10 @@ export class Hud {
     void sign.offsetWidth;
     sign.classList.add('flip');
     this.lollyT = face === 'GO' ? 1.0 : 10;
+  }
+
+  setStuck(on: boolean): void {
+    this.resetBtn.classList.toggle('on', on);
   }
 
   showIntro(t: TrackData | null): void {
