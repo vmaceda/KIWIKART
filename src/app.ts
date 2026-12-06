@@ -110,6 +110,10 @@ export class App {
     this.touch.setMode(s.steering);
     this.touch.autoAccelerate = s.autoAccelerate;
     document.documentElement.classList.toggle('reduced-motion', s.reducedMotion);
+    document.documentElement.dataset.orientation = s.orientation;
+    const ori = screen.orientation as { lock?: (mode: string) => Promise<void> } | undefined;
+    void ori?.lock?.(s.orientation)?.catch(() => {});
+    this.gfx.resize();
   }
 
   private actions() {

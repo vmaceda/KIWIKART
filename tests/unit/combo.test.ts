@@ -42,6 +42,8 @@ describe('ComboSystem', () => {
     expect(migrated.trail).toBe('flame');
     expect(migrated.horn).toBe('beep');
     expect(migrated.trim).toBe('standard');
+    expect(migrated.settings.steering).toBe('joystick');
+    expect(migrated.settings.orientation).toBe('portrait');
     expect(migrated.biomeSRanks).toEqual({});
     expect(TRAILS.length).toBeGreaterThanOrEqual(4);
     expect(HORNS.length).toBeGreaterThanOrEqual(3);

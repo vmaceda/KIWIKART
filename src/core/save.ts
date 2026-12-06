@@ -14,6 +14,7 @@ export interface Settings {
   sfxVolume: number;
   muted: boolean;
   steering: 'buttons' | 'joystick';
+  orientation: 'portrait' | 'landscape';
   autoAccelerate: boolean;
   steeringAssist: boolean;
   reducedMotion: boolean;
@@ -55,7 +56,8 @@ export const DEFAULT_SAVE: SaveData = {
     musicVolume: 0.6,
     sfxVolume: 0.8,
     muted: false,
-    steering: 'buttons',
+    steering: 'joystick',
+    orientation: 'portrait',
     autoAccelerate: false,
     steeringAssist: false,
     reducedMotion: false,

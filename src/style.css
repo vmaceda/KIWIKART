@@ -863,6 +863,31 @@ body {
 .joystick .tc-stick {
   display: block;
 }
+@media (orientation: portrait) and (max-width: 600px) {
+  .hud-mini {
+    width: 120px;
+    height: 120px;
+  }
+  .tc-right {
+    grid-template-columns: 68px 68px;
+    gap: 10px;
+  }
+  .tc-btn {
+    width: 68px;
+    height: 68px;
+    font-size: 14px;
+  }
+  .tc-stick {
+    width: 120px;
+    height: 120px;
+  }
+  .tc-knob {
+    left: 38px;
+    top: 38px;
+    width: 44px;
+    height: 44px;
+  }
+}
 
 @media (max-width: 700px), (max-height: 500px) {
   .card {

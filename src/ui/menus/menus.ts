@@ -93,6 +93,22 @@ export class Menus {
     first?.focus({ preventScroll: true });
   }
 
+  private isBrowser(): boolean {
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    return typeof document !== 'undefined' && !!document.fullscreenEnabled && !cap?.isNativePlatform?.();
+  }
+
+  private fullscreenBtn(refresh: () => void): HTMLElement | '' {
+    if (!this.isBrowser()) return '';
+    const active = !!document.fullscreenElement;
+    return button(active ? 'Exit Fullscreen' : 'Fullscreen', () => {
+      const p = active
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen();
+      void p.then(refresh).catch(() => {});
+    });
+  }
+
   title(): void {
     const label = h('div', { class: 'build-label', role: 'button', tabindex: '0' }, `build ${BUILD}`);
     onTap(label, () => this.a.toggleDebug());
@@ -139,6 +155,7 @@ export class Menus {
         button('Enter a Track Code', () => this.codeEntry()),
         button('Settings', () => this.settings(() => this.title())),
         button('Glossary', () => this.glossary(() => this.title())),
+        this.fullscreenBtn(() => this.title()),
       ),
       label,
     );
@@ -327,6 +344,7 @@ export class Menus {
         button('Resume', () => this.a.resume(), 'primary'),
         button('Restart', () => this.a.restart()),
         button('Settings', () => this.settings(() => this.pause())),
+        this.fullscreenBtn(() => this.pause()),
         button(`Quit · ${FAREWELL}`, () => this.a.quit()),
       ),
     );
@@ -538,8 +556,8 @@ export class Menus {
           h('label', {}, 'Touch steering'),
           choice(
             [
-              { value: 'buttons', label: 'Buttons' },
               { value: 'joystick', label: 'Joystick' },
+              { value: 'buttons', label: 'Buttons' },
             ],
             s.steering,
             (v) => {
@@ -548,6 +566,25 @@ export class Menus {
             },
           ),
         ),
+        h(
+          'div',
+          { class: 'setting' },
+          h('label', {}, 'Screen orientation'),
+          choice(
+            [
+              { value: 'portrait', label: 'Portrait' },
+              { value: 'landscape', label: 'Landscape' },
+            ],
+            s.orientation,
+            (v) => {
+              s.orientation = v;
+              changed();
+            },
+          ),
+        ),
+        this.isBrowser()
+          ? h('div', { class: 'setting' }, h('label', {}, 'Display'), this.fullscreenBtn(() => this.settings(back)))
+          : '',
         toggle(
           'Auto-accelerate (touch)',
           () => s.autoAccelerate,
