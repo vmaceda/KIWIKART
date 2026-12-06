@@ -14,7 +14,7 @@ import type { HornId, TrailId, TrimId } from '../core/cosmetics';
 import type { DebugOverlay } from '../debug/overlay';
 import { haptics } from '../input/haptics';
 import type { InputHub } from '../input';
-import { boost, emptyInput, placeKart } from '../physics/kartController';
+import { emptyInput, placeKart } from '../physics/kartController';
 import { ChaseCamera } from '../render/camera';
 import { Effects, TIER_COLOURS } from '../render/effects';
 import { KartView } from '../render/kartView';
@@ -101,7 +101,6 @@ export class RaceSession {
   private warning = false;
   readonly combo = new ComboSystem();
   private stuntT = 0;
-  private stuntArmed = false;
   private nearMissAt = new Map<number, number>();
   private bountyIndex = -1;
   private prevBountyPlace = 9;
@@ -253,20 +252,7 @@ export class RaceSession {
     this.extras?.step(dt, input);
     for (const e of this.sim.drainEvents()) this.onEvent(e);
     if (this.sim.phase === 'racing' && !pl.finished) {
-      // Mid-air stunt flip when pressing drift/hop in the air.
-      if (!pl.st.grounded && pl.st.airTime > 0.16 && input.drift && !this.stuntArmed && this.stuntT <= 0) {
-        this.stuntT = 0.45;
-        this.stuntArmed = true;
-        this.ctx.audio.hop();
-      }
       if (this.stuntT > 0) this.stuntT = Math.max(0, this.stuntT - dt);
-      if (pl.st.grounded && this.stuntArmed) {
-        this.stuntArmed = false;
-        this.stuntT = 0;
-        boost(pl.st, 0.7, 1);
-        this.triggerCombo('STUNT FLIP!', 140);
-        this.ctx.hud.say('STUNT FLIP!');
-      }
       // High-speed near-miss combo when slicing past rivals.
       if (pl.st.speed > 18 && pl.st.spinT <= 0) {
         for (const r of this.sim.karts) {
@@ -402,8 +388,9 @@ export class RaceSession {
         break;
       case 'trick':
         if (e.kart === pi) {
-          hud.say('Hard out!');
-          this.triggerCombo('AIR TRICK!', 120);
+          this.stuntT = 0.45;
+          hud.say('STUNT FLIP!');
+          this.triggerCombo('AIR TRICK!', 140);
         }
         break;
       case 'spin':
