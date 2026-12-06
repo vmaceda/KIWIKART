@@ -1,0 +1,9 @@
+{
+  "appId": "nz.co.kiwikart.app",
+  "appName": "Kiwi Kart",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#9fd5f0"
+  }
+}
