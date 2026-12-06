@@ -24,7 +24,10 @@ jobs:
           if [ -n "$SDKMGR" ]; then yes | "$SDKMGR" --licenses || true; fi
       - run: npm ci
       - run: npm run build
-      - run: npx cap sync android
+      - name: Sync Capacitor Android
+        run: |
+          mkdir -p android/app/src/main/assets/public
+          npx cap sync android
       - name: Build Debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
