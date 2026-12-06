@@ -9,8 +9,8 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -24,10 +24,12 @@ jobs:
           if [ -n "$SDKMGR" ]; then yes | "$SDKMGR" --licenses || true; fi
       - run: npm ci
       - run: npm run build
-      - name: Sync Capacitor Android
+      - name: Sync Web Assets to Android
         run: |
           mkdir -p android/app/src/main/assets/public
-          npx cap sync android
+          cp -r dist/* android/app/src/main/assets/public/
+          cp capacitor.config.json android/app/src/main/assets/capacitor.config.json
+          npx cap update android || true
       - name: Build Debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
