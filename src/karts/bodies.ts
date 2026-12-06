@@ -85,6 +85,14 @@ export function buildKartBody(id: KartBodyId, paint: string): MeshKit {
   return buildFarmUte(paint);
 }
 
+/** One single wheel centred at the origin, for independent steering hubs. */
+export function buildWheel(radius: number, rim = '#eeeeee'): MeshKit {
+  const k = new MeshKit();
+  k.cyl(radius, radius, 0.32, '#1e1e24', [0, 0, 0], [0, 0, Math.PI / 2], 14);
+  k.cyl(radius * 0.55, radius * 0.55, 0.34, rim, [0, 0, 0], [0, 0, Math.PI / 2], 8);
+  return k;
+}
+
 /** One axle (two wheels) as a single mesh, pivoting at its centre. */
 export function buildAxle(width: number, radius: number, rim = '#eeeeee'): MeshKit {
   const k = new MeshKit();

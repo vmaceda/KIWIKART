@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { buildCharacter } from '../characters/builders';
 import { CHARACTERS, type CharacterId } from '../characters/registry';
-import { buildAxle, buildKartBody, type KartBodyId } from '../karts/bodies';
+import { buildAxle, buildKartBody, buildWheel, type KartBodyId } from '../karts/bodies';
 import { outlineMaterial, toonVC } from './toonMaterials';
 import { lerp, wrapAngle } from '../core/mathx';
 import type { KartState } from '../physics/kartController';
@@ -31,7 +31,10 @@ export class KartView {
   private driver = new THREE.Group();
   private head = new THREE.Group();
   private extra: THREE.Group | null = null;
-  private front: THREE.Mesh;
+  private frontSteerL = new THREE.Group();
+  private frontSteerR = new THREE.Group();
+  private frontL: THREE.Mesh;
+  private frontR: THREE.Mesh;
   private rear: THREE.Mesh;
   private time = 0;
   private wheelSpin = 0;
@@ -51,17 +54,19 @@ export class KartView {
     const outline = outlineMaterial(0.03);
     const bodyGeo = cached(`${bodyId}:${paint}`, () => buildKartBody(bodyId, paint).build());
     const kartMesh = new THREE.Mesh(bodyGeo, mat);
-    this.front = new THREE.Mesh(
-      cached('axleF', () => buildAxle(0.78, 0.3).build()),
-      mat,
-    );
+    const wheelGeo = cached('wheelF', () => buildWheel(0.3).build());
+    this.frontL = new THREE.Mesh(wheelGeo, mat);
+    this.frontR = new THREE.Mesh(wheelGeo, mat);
+    this.frontSteerL.position.set(-0.78, 0.3, 0.85);
+    this.frontSteerR.position.set(0.78, 0.3, 0.85);
+    this.frontSteerL.add(this.frontL);
+    this.frontSteerR.add(this.frontR);
     this.rear = new THREE.Mesh(
       cached('axleR', () => buildAxle(0.8, 0.36).build()),
       mat,
     );
-    this.front.position.set(0, 0.3, 0.85);
     this.rear.position.set(0, 0.36, -0.78);
-    this.chassis.add(kartMesh, this.front, this.rear);
+    this.chassis.add(kartMesh, this.frontSteerL, this.frontSteerR, this.rear);
     const s = parts.scale;
     const body = new THREE.Mesh(
       cached(`${character}:body`, () => parts.body.build()),
@@ -175,9 +180,12 @@ export class KartView {
       this.bountyMarker.position.y = 2.35 + Math.sin(this.time * 5) * 0.14;
     }
     this.wheelSpin += (k.speed / 0.33) * dt;
-    this.front.rotation.x = this.wheelSpin;
+    this.frontL.rotation.x = this.wheelSpin;
+    this.frontR.rotation.x = this.wheelSpin;
     this.rear.rotation.x = this.wheelSpin;
-    this.front.rotation.y = k.steer * 0.45;
+    const steerAng = k.steer * 0.42;
+    this.frontSteerL.rotation.y = steerAng;
+    this.frontSteerR.rotation.y = steerAng;
     if (k.boostT > 0) {
       this.slipCone.visible = true;
       const pulse = 1 + Math.sin(this.time * 28) * 0.08;
