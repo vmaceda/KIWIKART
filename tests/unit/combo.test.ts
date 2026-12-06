@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ComboSystem } from '../../src/race/comboSystem';
+import { migrate } from '../../src/core/save';
+import { TRAILS, HORNS, TRIMS } from '../../src/core/cosmetics';
 
 describe('ComboSystem', () => {
   it('builds multipliers, triggers Fever at 8x, and awards bonus kiwifruit', () => {
@@ -24,6 +26,26 @@ describe('ComboSystem', () => {
     combo.trigger('AIR TRICK!', 120);
     expect(combo.rank()).toBe('S');
     expect(combo.bonusKiwifruit).toBeGreaterThan(0);
+  });
+
+  it('jumps straight to Fever on triggerFever (Rival Bounty)', () => {
+    const combo = new ComboSystem();
+    combo.trigger('DRIFT BOOST!', 150);
+    const res = combo.triggerFever('RIVAL BOUNTY!', 500);
+    expect(res.count).toBeGreaterThanOrEqual(8);
+    expect(res.feverStarted).toBe(true);
+    expect(combo.fever).toBe(true);
+  });
+
+  it('migrates save data with default cosmetics and S-rank medals', () => {
+    const migrated = migrate({ version: 1, kiwifruitBank: 42 });
+    expect(migrated.trail).toBe('flame');
+    expect(migrated.horn).toBe('beep');
+    expect(migrated.trim).toBe('standard');
+    expect(migrated.biomeSRanks).toEqual({});
+    expect(TRAILS.length).toBeGreaterThanOrEqual(4);
+    expect(HORNS.length).toBeGreaterThanOrEqual(3);
+    expect(TRIMS.length).toBeGreaterThanOrEqual(3);
   });
 
   it('slows decay while drifting/airborne and resets on timeout or break', () => {

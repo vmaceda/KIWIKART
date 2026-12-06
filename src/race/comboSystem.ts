@@ -54,6 +54,25 @@ export class ComboSystem {
     };
   }
 
+  /** Jump straight into Fever Mode (e.g. on Rival Bounty takedown). */
+  triggerFever(action: string, basePoints: number): ComboTriggerResult {
+    const wasFever = this.fever;
+    this.count = Math.max(this.count + 1, 8);
+    if (this.count > this.bestCombo) this.bestCombo = this.count;
+    const mult = this.multiplier;
+    const points = Math.round(basePoints * mult);
+    this.totalScore += points;
+    this.lastAction = action;
+    this.lastPoints = points;
+    this.timer = this.maxTimer;
+    return {
+      count: this.count,
+      multiplier: mult,
+      points,
+      feverStarted: !wasFever && this.fever,
+    };
+  }
+
   /** Advance the decay timer. Drifting or being airborne slows decay so chains feel generous. */
   step(dt: number, extend: boolean): void {
     if (this.count <= 0) return;

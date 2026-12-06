@@ -21,6 +21,8 @@ export interface KartViewFlags {
   lookBack: boolean;
   victory: boolean;
   defeat: boolean;
+  stuntSpin?: number;
+  bounty?: boolean;
 }
 
 export class KartView {
@@ -40,6 +42,7 @@ export class KartView {
   readonly exhaust = new THREE.Object3D();
   readonly shadow: THREE.Mesh;
   private slipCone: THREE.Group;
+  private bountyMarker: THREE.Mesh;
 
   constructor(readonly character: CharacterId, bodyId: KartBodyId = 'farmUte') {
     const parts = buildCharacter(character);
@@ -116,6 +119,13 @@ export class KartView {
     this.slipCone.add(cone, ring1, ring2);
     this.slipCone.visible = false;
     this.chassis.add(this.slipCone);
+    this.bountyMarker = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.32, 0),
+      new THREE.MeshBasicMaterial({ color: 0xffd700 }),
+    );
+    this.bountyMarker.position.set(0, 2.35, 0);
+    this.bountyMarker.visible = false;
+    this.root.add(this.bountyMarker);
     this.chassis.traverse((o) => {
       if (o instanceof THREE.Mesh && o.parent !== this.slipCone && o.material !== outline) {
         o.castShadow = true;
@@ -148,7 +158,9 @@ export class KartView {
     const lean = -k.steer * Math.min(1, Math.abs(k.speed) / 12) * 0.08;
     this.chassis.rotation.z = lerp(this.chassis.rotation.z, lean + bank * 0.8, Math.min(1, dt * 10));
     const loopPitch = lerp(k.prevPitch, k.pitch, alpha);
-    if (k.loopIndex >= 0 || Math.abs(k.pitch) > 0.01) {
+    if (flags.stuntSpin && flags.stuntSpin > 0) {
+      this.chassis.rotation.x = -flags.stuntSpin * Math.PI * 2;
+    } else if (k.loopIndex >= 0 || Math.abs(k.pitch) > 0.01) {
       this.chassis.rotation.x = -loopPitch;
     } else {
       this.chassis.rotation.x = lerp(
@@ -156,6 +168,11 @@ export class KartView {
         k.grounded ? 0 : -Math.max(-0.3, Math.min(0.3, k.vy * 0.04)),
         Math.min(1, dt * 8),
       );
+    }
+    this.bountyMarker.visible = !!flags.bounty;
+    if (flags.bounty) {
+      this.bountyMarker.rotation.y = this.time * 3.5;
+      this.bountyMarker.position.y = 2.35 + Math.sin(this.time * 5) * 0.14;
     }
     this.wheelSpin += (k.speed / 0.33) * dt;
     this.front.rotation.x = this.wheelSpin;

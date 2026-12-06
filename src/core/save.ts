@@ -1,8 +1,10 @@
 /** Save data in localStorage with a schema version and migrations. */
+import type { BiomeId } from '../biomes/registry';
 import type { CharacterId } from '../characters/registry';
 import type { KartBodyId } from '../karts/bodies';
 import type { LengthClass, LicenceId } from '../config/classes';
 import type { PaceMode } from '../config/ai';
+import type { HornId, TrailId, TrimId } from './cosmetics';
 
 export const SAVE_VERSION = 1;
 const KEY = 'kiwikart.save';
@@ -39,6 +41,12 @@ export interface SaveData {
   missionsDone: string[];
   unlocked: string[];
   racesRun: number;
+  trail: TrailId;
+  horn: HornId;
+  trim: TrimId;
+  unlockedCosmetics: string[];
+  biomeSRanks: Partial<Record<BiomeId, boolean>>;
+  bestComboEver: number;
 }
 
 export const DEFAULT_SAVE: SaveData = {
@@ -70,6 +78,12 @@ export const DEFAULT_SAVE: SaveData = {
   missionsDone: [],
   unlocked: [],
   racesRun: 0,
+  trail: 'flame',
+  horn: 'beep',
+  trim: 'standard',
+  unlockedCosmetics: ['flame', 'beep', 'standard'],
+  biomeSRanks: {},
+  bestComboEver: 0,
 };
 
 type Migration = (d: Record<string, unknown>) => Record<string, unknown>;

@@ -9,11 +9,12 @@ import { STARTERS } from '../characters/registry';
 import type { PaceMode } from '../config/ai';
 import type { LicenceId } from '../config/classes';
 import { FixedLoop } from '../core/loop';
-import { uiRandom } from '../core/rng';
+import { uiRandom, Rng } from '../core/rng';
+import type { HornId, TrailId, TrimId } from '../core/cosmetics';
 import type { DebugOverlay } from '../debug/overlay';
 import { haptics } from '../input/haptics';
 import type { InputHub } from '../input';
-import { emptyInput, placeKart } from '../physics/kartController';
+import { boost, emptyInput, placeKart } from '../physics/kartController';
 import { ChaseCamera } from '../render/camera';
 import { Effects, TIER_COLOURS } from '../render/effects';
 import { KartView } from '../render/kartView';
@@ -65,7 +66,14 @@ export interface SessionContext {
   hud: Hud;
   debug: DebugOverlay;
   audio: RaceAudio;
-  settings: { reducedMotion: boolean; captions: boolean; taunts: boolean };
+  settings: {
+    reducedMotion: boolean;
+    captions: boolean;
+    taunts: boolean;
+    trail?: TrailId;
+    horn?: HornId;
+    trim?: TrimId;
+  };
 }
 
 export class RaceSession {
@@ -92,6 +100,12 @@ export class RaceSession {
   private resultSent = false;
   private warning = false;
   readonly combo = new ComboSystem();
+  private stuntT = 0;
+  private stuntArmed = false;
+  private nearMissAt = new Map<number, number>();
+  private bountyIndex = -1;
+  private prevBountyPlace = 9;
+  private lastBountyAt = -99;
 
   constructor(private ctx: SessionContext) {
     this.loop = new FixedLoop({
@@ -105,7 +119,9 @@ export class RaceSession {
     this.track = await loadTrack(setup.code);
     const t = this.track;
     const gfx = this.ctx.gfx;
-    gfx.setPalette(BIOMES[t.biome].palette);
+    const tod = new Rng(t.seedCode).pick(['day', 'day', 'sunset', 'night'] as const);
+    gfx.setPalette(BIOMES[t.biome].palette, tod);
+    if (tod !== 'day') this.ctx.hud.say(tod === 'sunset' ? 'Golden Sunset' : 'Starry Night', 2.2);
     this.meshes = buildTrackMeshes(t);
     this.root.add(this.meshes.group);
     const mode = setup.mode ?? 'quick';
@@ -237,6 +253,53 @@ export class RaceSession {
     this.extras?.step(dt, input);
     for (const e of this.sim.drainEvents()) this.onEvent(e);
     if (this.sim.phase === 'racing' && !pl.finished) {
+      // Mid-air stunt flip when pressing drift/hop in the air.
+      if (!pl.st.grounded && pl.st.airTime > 0.16 && input.drift && !this.stuntArmed && this.stuntT <= 0) {
+        this.stuntT = 0.45;
+        this.stuntArmed = true;
+        this.ctx.audio.hop();
+      }
+      if (this.stuntT > 0) this.stuntT = Math.max(0, this.stuntT - dt);
+      if (pl.st.grounded && this.stuntArmed) {
+        this.stuntArmed = false;
+        this.stuntT = 0;
+        boost(pl.st, 0.7, 1);
+        this.triggerCombo('STUNT FLIP!', 140);
+        this.ctx.hud.say('STUNT FLIP!');
+      }
+      // High-speed near-miss combo when slicing past rivals.
+      if (pl.st.speed > 18 && pl.st.spinT <= 0) {
+        for (const r of this.sim.karts) {
+          if (r === pl || r.finished || r.rescueT > 0) continue;
+          const d = Math.hypot(pl.st.x - r.st.x, pl.st.z - r.st.z);
+          if (d < 2.4 && this.sim.time - (this.nearMissAt.get(r.index) ?? -9) > 2.5) {
+            this.nearMissAt.set(r.index, this.sim.time);
+            this.triggerCombo('NEAR MISS!', 110);
+          }
+        }
+      }
+      // Rival Bounty: overtaking the top rival mid-combo awards instant Fever.
+      const topRival = this.sim.karts
+        .filter((k) => !k.isPlayer && !k.finished)
+        .sort((a, b) => a.place - b.place)[0];
+      if (topRival) {
+        if (
+          this.bountyIndex === topRival.index &&
+          pl.place < topRival.place &&
+          this.prevBountyPlace >= topRival.place &&
+          this.combo.count >= 2 &&
+          this.sim.time - this.lastBountyAt > 8
+        ) {
+          this.lastBountyAt = this.sim.time;
+          const res = this.combo.triggerFever('RIVAL BOUNTY!', 500);
+          this.ctx.audio.combo(res.multiplier, true);
+          this.ctx.hud.say('RIVAL BOUNTY! FEVER!', 2.0);
+        }
+        this.bountyIndex = topRival.index;
+        this.prevBountyPlace = pl.place;
+      } else {
+        this.bountyIndex = -1;
+      }
       this.combo.step(dt, pl.st.drift.active || !pl.st.grounded);
       if (this.combo.fever && pl.st.speed > 5) {
         pl.st.speed = Math.min(pl.stats.topSpeed * 1.12, pl.st.speed + 6 * dt);
@@ -405,6 +468,8 @@ export class RaceSession {
           lookBack: (k.isPlayer && this.ctx.input.lookBack) || this.extras?.lookBack(k) === true,
           victory,
           defeat: k.finished && k.place > 5,
+          stuntSpin: k.isPlayer && this.stuntT > 0 ? this.stuntT / 0.45 : 0,
+          bounty: k.index === this.bountyIndex,
         },
         sim.track.t.bank[k.st.proj.i],
         groundY,
@@ -423,12 +488,22 @@ export class RaceSession {
           this.effects.sparks(p, k.st.drift.tier);
           if (k.st.drift.tier === 0) this.effects.puff(p, '#bbbbbb', 0.4);
         }
-        if (k.st.boostT > 0 || (k.isPlayer && this.combo.fever))
+        if (k.st.boostT > 0 || (k.isPlayer && this.combo.fever)) {
+          const trail = k.isPlayer ? (this.ctx.settings.trail ?? 'flame') : 'flame';
+          let col = '#ff9f43';
+          if (k.isPlayer && this.combo.fever) col = '#ffe066';
+          else if (trail === 'kiwi') col = '#84cc16';
+          else if (trail === 'volcanic') col = '#ef4444';
+          else if (trail === 'rainbow') {
+            const hue = Math.floor((this.sim.time * 240) % 360);
+            col = `hsl(${hue}, 95%, 60%)`;
+          }
           this.effects.puff(
             v.exhaust.getWorldPosition(new THREE.Vector3()),
-            k.isPlayer && this.combo.fever ? '#ffe066' : '#ff9f43',
+            col,
             k.isPlayer && this.combo.fever ? 0.55 : 0.45,
           );
+        }
         if (k.st.drift.active && k.st.grounded && !k.st.offroad) {
           const sl = v.sparkL.getWorldPosition(new THREE.Vector3());
           const sr = v.sparkR.getWorldPosition(new THREE.Vector3());

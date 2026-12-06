@@ -71,6 +71,8 @@ export class App {
         else this.pause();
       } else if (a === 'reset' && this.session && !this.session.paused) {
         this.session.resetPlayer();
+      } else if (a === 'horn' && this.session && !this.session.paused) {
+        this.audio.horn(this.save.horn);
       }
     };
     window.addEventListener('blur', () => {
@@ -281,6 +283,9 @@ export class App {
         reducedMotion: this.save.settings.reducedMotion,
         captions: this.save.settings.captions,
         taunts: this.save.settings.taunts,
+        trail: this.save.trail,
+        horn: this.save.horn,
+        trim: this.save.trim,
       },
     });
     try {
@@ -319,6 +324,13 @@ export class App {
       this.save.winStreak = 0;
     }
     const key = r.track.seedCode;
+    if (r.combo) {
+      this.save.bestComboEver = Math.max(this.save.bestComboEver, r.combo.best);
+      if (r.combo.rank === 'S' && !this.save.biomeSRanks[r.track.biome]) {
+        this.save.biomeSRanks[r.track.biome] = true;
+        this.menus.toast(`S-Rank Medal earned for ${r.track.biome}!`);
+      }
+    }
     const improved = r.bestLap > 0 && (!this.save.bestTimes[key] || r.bestLap < this.save.bestTimes[key]);
     if (improved) this.save.bestTimes[key] = r.bestLap;
     if (r.setup.mode === 'timeTrial' && r.ghost && (improved || !this.save.ghosts[key])) {

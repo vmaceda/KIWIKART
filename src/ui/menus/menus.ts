@@ -7,8 +7,9 @@ import { CHARACTERS, type CharacterId } from '../../characters/registry';
 import { AVAILABLE_BODIES, KART_BODY_NAMES, type KartBodyId } from '../../karts/bodies';
 import { LENGTH_ORDER, LENGTHS, LICENCES, type LengthClass, type LicenceId } from '../../config/classes';
 import { BUILD } from '../../core/build';
+import { HORNS, TRAILS, TRIMS, type CosmeticItem } from '../../core/cosmetics';
 import { MISSIONS, racerRank } from '../../core/missions';
-import type { SaveData, Settings } from '../../core/save';
+import { writeSave, type SaveData, type Settings } from '../../core/save';
 import { uiRandom } from '../../core/rng';
 import type { Action, Keyboard } from '../../input/keyboard';
 import { GLOSSARY } from '../glossary';
@@ -97,9 +98,11 @@ export class Menus {
     onTap(label, () => this.a.toggleDebug());
     const rank = racerRank(this.save);
     const doneCount = this.save.missionsDone.length;
+    const sCount = Object.values(this.save.biomeSRanks).filter(Boolean).length;
+    const comboStr = this.save.bestComboEver > 0 ? ` · Best x${this.save.bestComboEver}` : '';
     this.screen(
       'title',
-      h('div', { class: 'greet' }, `${GREETING} · ${rank.title} (${this.save.kiwifruitBank} 🥝 · ${doneCount}/${MISSIONS.length} missions)`),
+      h('div', { class: 'greet' }, `${GREETING} · ${rank.title} (${this.save.kiwifruitBank} 🥝 · ${doneCount}/${MISSIONS.length} missions · ${sCount}/4 S-Medals${comboStr})`),
       h(
         'h1',
         { class: 'logo' },
@@ -132,6 +135,7 @@ export class Menus {
           this.driver();
         }),
         button('Daily Challenge', () => this.a.dailyChallenge(this.pick.driver, this.pick.body, this.pick.licence)),
+        button('Garage Shop', () => this.garage()),
         button('Enter a Track Code', () => this.codeEntry()),
         button('Settings', () => this.settings(() => this.title())),
         button('Glossary', () => this.glossary(() => this.title())),
@@ -379,11 +383,59 @@ export class Menus {
         'div',
         { class: 'row wrap' },
         primaryBtn,
-        button('Race Again', () => this.a.raceAgain()),
+        button('Beat Combo & Time', () => this.a.raceAgain()),
         button('Save Track', () => this.a.saveTrack()),
         button('Copy Seed Code', () => this.a.copyCode()),
         button('Menu', () => this.a.quit()),
       ),
+    );
+  }
+
+  garage(): void {
+    const section = <T extends string>(
+      title: string,
+      items: CosmeticItem<T>[],
+      equipped: T,
+      equip: (id: T) => void,
+    ) => {
+      const row = h('div', { class: 'row wrap' });
+      for (const item of items) {
+        const owned = item.cost === 0 || this.save.unlockedCosmetics.includes(item.id);
+        const active = equipped === item.id;
+        const label = active ? `✓ ${item.name}` : owned ? item.name : `${item.name} (${item.cost} 🥝)`;
+        const btn = button(
+          label,
+          () => {
+            if (owned) {
+              equip(item.id);
+              writeSave(this.save);
+              this.garage();
+            } else if (this.save.kiwifruitBank >= item.cost) {
+              this.save.kiwifruitBank -= item.cost;
+              this.save.unlockedCosmetics.push(item.id);
+              equip(item.id);
+              writeSave(this.save);
+              this.toast(`Unlocked ${item.name}!`);
+              this.garage();
+            } else {
+              this.toast(`Need ${item.cost} kiwifruit!`);
+            }
+          },
+          active ? 'primary' : '',
+        );
+        btn.title = item.desc;
+        row.append(btn);
+      }
+      return h('div', {}, h('label', {}, title), row);
+    };
+    this.screen(
+      'garage',
+      h('h2', {}, 'Garage Shop'),
+      h('p', { class: 'hint' }, `Bank: ${this.save.kiwifruitBank} 🥝 · Earn kiwifruit by racing & chaining combos!`),
+      section('Exhaust Trails', TRAILS, this.save.trail, (id) => (this.save.trail = id)),
+      section('Kart Horns (Press H)', HORNS, this.save.horn, (id) => (this.save.horn = id)),
+      section('Kart Trims', TRIMS, this.save.trim, (id) => (this.save.trim = id)),
+      h('div', { class: 'row' }, button('Back', () => this.title(), 'primary')),
     );
   }
 

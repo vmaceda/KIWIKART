@@ -8,6 +8,8 @@ import type { BiomePalette } from '../biomes/registry';
 import { MeshKit } from './meshKit';
 import { Rng } from '../core/rng';
 
+export type TimeOfDay = 'day' | 'sunset' | 'night';
+
 export interface SceneBundle {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
@@ -15,7 +17,7 @@ export interface SceneBundle {
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   sky: THREE.Mesh;
-  setPalette(p: BiomePalette): void;
+  setPalette(p: BiomePalette, tod?: TimeOfDay): void;
   resize(): void;
   render(focus?: THREE.Vector3): void;
 }
@@ -59,9 +61,9 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
   const clouds = buildClouds();
   scene.add(clouds);
 
-  const setPalette = (p: BiomePalette) => {
-    const top = new THREE.Color(p.sky[0]);
-    const hor = new THREE.Color(p.sky[1]);
+  const setPalette = (p: BiomePalette, tod: TimeOfDay = 'day') => {
+    const top = new THREE.Color(tod === 'night' ? '#080d26' : tod === 'sunset' ? '#2c225a' : p.sky[0]);
+    const hor = new THREE.Color(tod === 'night' ? '#1b2959' : tod === 'sunset' ? '#ff8b47' : p.sky[1]);
     const pos = skyGeo.attributes.position;
     const col = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) {
@@ -73,11 +75,14 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
       col[i * 3 + 2] = c.b;
     }
     skyGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    scene.fog = new THREE.Fog(p.fog, p.fogNear, p.fogFar);
-    scene.background = new THREE.Color(p.sky[1]);
-    sun.color.set(p.sun);
-    hemi.color.set(p.ambientSky);
-    hemi.groundColor.set(p.ambientGround);
+    const fogCol = tod === 'night' ? '#151f46' : tod === 'sunset' ? '#eb7a54' : p.fog;
+    scene.fog = new THREE.Fog(fogCol, p.fogNear, p.fogFar);
+    scene.background = new THREE.Color(hor);
+    sun.color.set(tod === 'night' ? '#9bc2ff' : tod === 'sunset' ? '#ffbe73' : p.sun);
+    sun.intensity = tod === 'night' ? 1.45 : tod === 'sunset' ? 2.1 : 2.35;
+    hemi.color.set(tod === 'night' ? '#3d589c' : tod === 'sunset' ? '#ffad78' : p.ambientSky);
+    hemi.groundColor.set(tod === 'night' ? '#1c243a' : tod === 'sunset' ? '#5c394a' : p.ambientGround);
+    hemi.intensity = tod === 'night' ? 1.05 : tod === 'sunset' ? 1.25 : 1.4;
   };
 
   const rt = new THREE.WebGLRenderTarget(1, 1, {

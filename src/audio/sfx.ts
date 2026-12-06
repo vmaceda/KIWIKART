@@ -74,4 +74,16 @@ export const sfx = {
       );
     }
   },
+  horn: (kind: 'beep' | 'kiwi' | 'airhorn' = 'beep') => {
+    if (kind === 'kiwi') {
+      s.tone(1100, 0.12, { type: 'sine', gain: 0.14, slide: 1.35 });
+      s.tone(1480, 0.16, { type: 'sine', gain: 0.14, slide: 0.9, at: s.now + 0.12 });
+    } else if (kind === 'airhorn') {
+      s.tone(440, 0.32, { type: 'sawtooth', gain: 0.12 });
+      s.tone(554, 0.32, { type: 'sawtooth', gain: 0.1, at: s.now + 0.02 });
+    } else {
+      s.tone(620, 0.09, { type: 'square', gain: 0.1 });
+      s.tone(620, 0.12, { type: 'square', gain: 0.1, at: s.now + 0.12 });
+    }
+  },
 };

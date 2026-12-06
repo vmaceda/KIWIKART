@@ -198,6 +198,9 @@ export class RaceAudio {
   combo(mult: number, fever: boolean): void {
     if (this.ok) sfx.combo(mult, fever);
   }
+  horn(kind: 'beep' | 'kiwi' | 'airhorn' = 'beep'): void {
+    if (this.ok) sfx.horn(kind);
+  }
   stall(): void {
     if (this.ok) sfx.stall();
   }
