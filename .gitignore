@@ -6,3 +6,8 @@ dev/gallery/
 *.log
 .DS_Store
 dev/logs/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/
