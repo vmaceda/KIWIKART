@@ -42,12 +42,15 @@ export class RaceAudio {
     });
   }
 
+  private ensureVoices(): void {
+    if (!synth.ctx || this.player) return;
+    this.player = new EngineVoice(synth, 70, 0.5);
+    for (let i = 0; i < 3; i++) this.ai.push(new EngineVoice(synth, 80 + i * 9, 0.18));
+  }
+
   startRace(ctx?: RaceMusicContext): void {
     this.stopRace();
-    if (synth.ctx) {
-      this.player = new EngineVoice(synth, 70, 0.5);
-      for (let i = 0; i < 3; i++) this.ai.push(new EngineVoice(synth, 80 + i * 9, 0.18));
-    }
+    this.ensureVoices();
     this.playRandomRaceTrack(undefined, ctx);
   }
 
@@ -77,6 +80,7 @@ export class RaceAudio {
     if (!buf) return false;
     this.stopVoice();
     const ctx = synth.ctx;
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const g = ctx.createGain();
@@ -119,7 +123,10 @@ export class RaceAudio {
     this.paused = p;
     if (p) this.stopVoice();
     this.music.setPaused(p);
-    if (synth.ctx) synth.master.gain.setTargetAtTime(p || synth.muted ? 0 : 1, synth.ctx.currentTime, 0.05);
+    if (synth.ctx) {
+      if (!p && synth.ctx.state !== 'running') void synth.ctx.resume().catch(() => {});
+      synth.master.gain.setTargetAtTime(p || synth.muted ? 0 : 1, synth.ctx.currentTime, 0.05);
+    }
   }
 
   syncVolume(): void {
@@ -127,7 +134,10 @@ export class RaceAudio {
   }
 
   update(sim: RaceSim, _dt: number, cam: THREE.Camera): void {
-    if (!this.ok || !this.player || this.paused) return;
+    if (!this.ok || this.paused) return;
+    if (synth.ctx && synth.ctx.state !== 'running') void synth.ctx.resume().catch(() => {});
+    this.ensureVoices();
+    if (!this.player) return;
     const p = sim.player;
     this.player.update(Math.max(0, p.st.speed) / p.stats.topSpeed, p.input.throttle, !p.st.grounded, 1);
     // Nearest three rivals get a voice, panned and faded by distance.

@@ -210,7 +210,7 @@ export class TrackSpace {
     const bank = this.lerpArr(this.t.bank, i, tt);
     // Bank: positive = left side lower.
     let h = y - lateral * Math.tan(bank);
-    const r = this.ramp[i];
+    const r = Math.max(this.ramp[i], this.ramp[this.wrap(i + 1)]);
     if (r > 0 && lateral < this.t.wL[i] && lateral > -this.t.wR[i]) h += this.lerpArr(this.ramp, i, tt);
     return h;
   }

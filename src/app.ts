@@ -83,8 +83,13 @@ export class App {
       synth.unlock();
       if (!this.session) this.audio.menuMusic();
     };
-    root.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
+    root.addEventListener('pointerdown', unlock, { capture: true });
+    root.addEventListener('touchstart', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') synth.unlock();
+    });
+    window.addEventListener('focus', () => synth.unlock());
     const pauseBtn = document.createElement('button');
     pauseBtn.className = 'pause-btn';
     pauseBtn.setAttribute('aria-label', 'Pause');

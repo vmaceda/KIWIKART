@@ -35,7 +35,7 @@ export class Synth {
         /* not supported */
       }
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
   }
 
   applyVolumes(): void {
@@ -78,6 +78,7 @@ export class Synth {
   ): void {
     const c = this.ctx;
     if (!c) return;
+    if (c.state !== 'running') void c.resume().catch(() => {});
     const t = opts.at ?? c.currentTime;
     const o = c.createOscillator();
     const g = c.createGain();
@@ -109,6 +110,7 @@ export class Synth {
   ): void {
     const c = this.ctx;
     if (!c) return;
+    if (c.state !== 'running') void c.resume().catch(() => {});
     const t = opts.at ?? c.currentTime;
     const s = c.createBufferSource();
     s.buffer = this.noise();

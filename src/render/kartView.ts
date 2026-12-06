@@ -147,13 +147,13 @@ export class KartView {
     const z = lerp(k.prevZ, k.z, alpha);
     const h = k.prevHeading + wrapAngle(k.heading - k.prevHeading) * alpha;
     const slip = k.prevSlip + wrapAngle(k.slip - k.prevSlip) * alpha;
-    this.root.position.set(x, y, z);
+    this.root.position.set(x, y + (k.loopIndex < 0 ? 0.06 : 0), z);
     this.root.rotation.set(0, h + slip, 0);
     if (groundY !== undefined && k.loopIndex < 0) {
       this.shadow.visible = true;
       const alt = Math.max(0, y - groundY);
       const sc = Math.max(0.35, 1 - alt * 0.055);
-      this.shadow.position.set(x, groundY + 0.04, z);
+      this.shadow.position.set(x, groundY + 0.065, z);
       this.shadow.scale.set(sc, 1, sc * 1.25);
       (this.shadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0.1, 0.35 - alt * 0.02);
     } else {
