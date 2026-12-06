@@ -16,9 +16,16 @@ export function buildIdleScene(gfx: SceneBundle): IdleScene {
   gfx.setPalette(BIOMES.farm.palette);
   const group = new THREE.Group();
   const k = new MeshKit();
-  k.add(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), BIOMES.farm.palette.ground);
+  k.add(new THREE.CircleGeometry(320, 48).rotateX(-Math.PI / 2), BIOMES.farm.palette.ground);
   k.add(new THREE.RingGeometry(5, 8.5, 48).rotateX(-Math.PI / 2), BIOMES.farm.palette.road, [0, 0.02, 0]);
   const rng = new Rng('idle');
+  // Distant rolling hills so the paddock blends smoothly into the fog horizon.
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + rng.range(-0.15, 0.15);
+    const r = rng.range(95, 165);
+    const rad = rng.range(30, 52);
+    k.sphere(rad, BIOMES.farm.palette.groundFar, [Math.cos(a) * r, -rad * 0.45, Math.sin(a) * r], [1.6, 0.55, 1.3], 10);
+  }
   for (let i = 0; i < 26; i++) {
     const a = rng.range(0, Math.PI * 2);
     const r = rng.range(14, 50);
@@ -28,7 +35,10 @@ export function buildIdleScene(gfx: SceneBundle): IdleScene {
       k.cyl(0.3, 0.4, 2.4, '#6d4c41', [x, 1.2, z]).sphere(2.2, '#4f8f3a', [x, 3.8, z], [1, 0.85, 1], 10);
     else k.sphere(0.55, '#f5f5f5', [x, 0.75, z], [1.3, 1, 1], 10).sphere(0.25, '#3e3e3e', [x, 0.85, z + 0.7]);
   }
-  group.add(new THREE.Mesh(k.build(), toonVC()));
+  const paddock = new THREE.Mesh(k.build(), toonVC());
+  paddock.castShadow = true;
+  paddock.receiveShadow = true;
+  group.add(paddock);
   const view = new KartView('kiri');
   group.add(view.root);
   gfx.scene.add(group);
