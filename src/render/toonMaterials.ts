@@ -8,13 +8,28 @@ let ramp: THREE.DataTexture | null = null;
 
 export function toonRamp(): THREE.DataTexture {
   if (ramp) return ramp;
-  // Three soft bands.
-  const data = new Uint8Array([90, 90, 90, 255, 170, 170, 170, 255, 235, 235, 235, 255, 255, 255, 255, 255]);
+  // Crisp 4-band arcade cel ramp for deeper shadows and brighter highlights.
+  const data = new Uint8Array([75, 75, 75, 255, 145, 145, 145, 255, 225, 225, 225, 255, 255, 255, 255, 255]);
   ramp = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
   ramp.minFilter = THREE.NearestFilter;
   ramp.magFilter = THREE.NearestFilter;
   ramp.needsUpdate = true;
   return ramp;
+}
+
+/** Adds subtle cel-shaded Fresnel rim light so karts and props pop from the background. */
+function addRimLight(mat: THREE.MeshToonMaterial): THREE.MeshToonMaterial {
+  mat.customProgramCacheKey = () => 'toon-rim-v1';
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      /* glsl */ `
+      float rim = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 3.0);
+      outgoingLight += diffuseColor.rgb * (rim * 0.28);
+      #include <opaque_fragment>`,
+    );
+  };
+  return mat;
 }
 
 const cache = new Map<string, THREE.Material>();
@@ -24,7 +39,7 @@ export function toonVC(): THREE.MeshToonMaterial {
   const key = 'toonVC';
   let m = cache.get(key) as THREE.MeshToonMaterial | undefined;
   if (!m) {
-    m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() });
+    m = addRimLight(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() }));
     cache.set(key, m);
   }
   return m;
@@ -37,13 +52,15 @@ export function toon(
   const key = `toon:${color}:${opts.emissive ?? ''}:${opts.transparent ? opts.opacity : ''}`;
   let m = cache.get(key) as THREE.MeshToonMaterial | undefined;
   if (!m) {
-    m = new THREE.MeshToonMaterial({
-      color,
-      gradientMap: toonRamp(),
-      emissive: opts.emissive ?? 0x000000,
-      transparent: !!opts.transparent,
-      opacity: opts.opacity ?? 1,
-    });
+    m = addRimLight(
+      new THREE.MeshToonMaterial({
+        color,
+        gradientMap: toonRamp(),
+        emissive: opts.emissive ?? 0x000000,
+        transparent: !!opts.transparent,
+        opacity: opts.opacity ?? 1,
+      }),
+    );
     cache.set(key, m);
   }
   return m;

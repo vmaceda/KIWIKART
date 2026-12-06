@@ -65,4 +65,13 @@ export const sfx = {
     s.tone(800, 0.08, { type: 'square', gain: 0.08, at: s.now + 0.1 });
   },
   boom: () => s.tone(70, 0.4, { type: 'sine', gain: 0.4, slide: 0.6 }),
+  combo: (mult: number, fever: boolean) => {
+    const base = 520 + Math.min(mult, 5) * 95;
+    s.tone(base, 0.09, { type: 'triangle', gain: 0.11, slide: 1.15 });
+    if (fever) {
+      [784, 988, 1175, 1568].forEach((f, i) =>
+        s.tone(f, 0.18, { type: 'triangle', gain: 0.11, at: s.now + i * 0.055 }),
+      );
+    }
+  },
 };

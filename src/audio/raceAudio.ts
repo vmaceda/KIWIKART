@@ -195,6 +195,9 @@ export class RaceAudio {
   land(): void {
     if (this.ok) sfx.land();
   }
+  combo(mult: number, fever: boolean): void {
+    if (this.ok) sfx.combo(mult, fever);
+  }
   stall(): void {
     if (this.ok) sfx.stall();
   }

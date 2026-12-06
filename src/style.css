@@ -474,6 +474,60 @@ body {
   gap: 4px;
   margin-top: 26px;
 }
+.hud-combo {
+  position: absolute;
+  right: calc(14px + var(--edge-r));
+  top: calc(106px + var(--edge-t));
+  min-width: 156px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: rgba(20, 24, 38, 0.78);
+  border: 2px solid rgba(255, 224, 102, 0.85);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-align: right;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.95);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  pointer-events: none;
+}
+.hud-combo.on {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.hud-combo.fever {
+  background: linear-gradient(135deg, rgba(255, 95, 31, 0.9), rgba(255, 196, 0, 0.9));
+  border-color: #fff;
+  box-shadow: 0 0 22px rgba(255, 196, 0, 0.7);
+}
+.hud-combo-mult {
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 0.4px;
+  color: #ffe066;
+}
+.hud-combo.fever .hud-combo-mult {
+  color: #fff;
+}
+.hud-combo-act {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.92;
+  margin-top: 1px;
+}
+.hud-combo-track {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+  margin-top: 5px;
+}
+.hud-combo-bar {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ffe066, #ff6b6b);
+  border-radius: 99px;
+}
 .hud-kiwi .kf {
   width: 22px;
   height: 22px;

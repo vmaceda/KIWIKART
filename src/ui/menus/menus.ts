@@ -365,7 +365,7 @@ export class Menus {
       h(
         'p',
         { class: 'hint' },
-        `${r.track.meta.name} · best lap ${fmt(r.bestLap)} · ${r.kiwifruit} kiwifruit (Bank: ${this.save.kiwifruitBank})`,
+        `${r.track.meta.name} · best lap ${fmt(r.bestLap)} · ${r.kiwifruit} kiwifruit (Bank: ${this.save.kiwifruitBank})${r.combo ? ` · Combo Rank ${r.combo.rank} (x${r.combo.best} max)` : ''}`,
       ),
       h('table', { class: 'standings' }, h('tbody', {}, ...rows)),
       h(

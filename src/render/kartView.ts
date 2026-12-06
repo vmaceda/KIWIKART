@@ -116,6 +116,12 @@ export class KartView {
     this.slipCone.add(cone, ring1, ring2);
     this.slipCone.visible = false;
     this.chassis.add(this.slipCone);
+    this.chassis.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.parent !== this.slipCone && o.material !== outline) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
   }
 
   /** Interpolated pose plus animation. */

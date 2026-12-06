@@ -36,6 +36,10 @@ export class Hud {
   private lollyT = 0;
   private timer: HTMLElement;
   private warn: HTMLElement;
+  private comboEl: HTMLElement;
+  private comboMult: HTMLElement;
+  private comboAct: HTMLElement;
+  private comboBar: HTMLElement;
   private resetBtn: HTMLButtonElement;
   onReset: (() => void) | null = null;
 
@@ -47,6 +51,7 @@ export class Hud {
       <div class="hud-tr"><canvas class="hud-item" width="96" height="96"></canvas><div class="hud-kiwi"><span class="kf"></span><b>0</b></div></div>
       <div class="hud-bl"><canvas class="hud-mini" width="200" height="200"></canvas></div>
       <div class="hud-br"><div class="hud-speed"><b>0</b><small>km/h</small></div></div>
+      <div class="hud-combo"><div class="hud-combo-mult">x1</div><div class="hud-combo-act"></div><div class="hud-combo-track"><div class="hud-combo-bar"></div></div></div>
       <div class="hud-wrong">${WRONG_WAY}</div>
       <div class="hud-warn">!</div>
       <button class="hud-reset" type="button" aria-label="Reset kart to track">RESET (R)</button>
@@ -63,6 +68,10 @@ export class Hud {
     this.kiwi = q('.hud-kiwi b');
     this.wrong = q('.hud-wrong');
     this.warn = q('.hud-warn');
+    this.comboEl = q('.hud-combo');
+    this.comboMult = q('.hud-combo-mult');
+    this.comboAct = q('.hud-combo-act');
+    this.comboBar = q('.hud-combo-bar');
     this.resetBtn = q('.hud-reset') as HTMLButtonElement;
     this.resetBtn.addEventListener('pointerup', (e) => {
       e.stopPropagation();
@@ -146,6 +155,7 @@ export class Hud {
       wrongWay: boolean;
       time: number;
       warning: boolean;
+      combo?: { count: number; multiplier: number; fever: boolean; timerFraction: number; action: string };
     },
   ): void {
     this.pos.textContent = ORDINALS[s.place] ?? `${s.place}th`;
@@ -155,6 +165,16 @@ export class Hud {
     this.kiwi.textContent = String(s.kiwifruit);
     this.wrong.classList.toggle('on', s.wrongWay);
     this.warn.classList.toggle('on', s.warning);
+    const c = s.combo;
+    if (c && c.count > 0) {
+      this.comboEl.classList.add('on');
+      this.comboEl.classList.toggle('fever', c.fever);
+      this.comboMult.textContent = c.fever ? `FEVER! x${c.multiplier}` : `x${c.multiplier} COMBO (${c.count})`;
+      this.comboAct.textContent = c.action;
+      this.comboBar.style.width = `${Math.round(c.timerFraction * 100)}%`;
+    } else {
+      this.comboEl.classList.remove('on', 'fever');
+    }
     const t = Math.max(0, s.time);
     this.timer.textContent = `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
     if (this.calloutT > 0) {

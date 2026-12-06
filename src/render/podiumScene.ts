@@ -90,7 +90,7 @@ export function buildPodiumScene(
     gfx.camera.lookAt(0, 1.5, 0);
     gfx.camera.fov = 52;
     gfx.camera.updateProjectionMatrix();
-    gfx.renderer.render(gfx.scene, gfx.camera);
+    gfx.render(new THREE.Vector3(0, 1.5, 0));
   };
   raf = requestAnimationFrame(tick);
 

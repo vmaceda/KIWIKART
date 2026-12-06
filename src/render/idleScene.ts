@@ -53,7 +53,7 @@ export function buildIdleScene(gfx: SceneBundle): IdleScene {
     gfx.camera.lookAt(fake.x * 0.6, 1, fake.z * 0.6);
     gfx.camera.fov = 55;
     gfx.camera.updateProjectionMatrix();
-    gfx.renderer.render(gfx.scene, gfx.camera);
+    gfx.render(view.root.position);
   };
   raf = requestAnimationFrame(tick);
   return {

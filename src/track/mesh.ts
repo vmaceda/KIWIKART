@@ -112,6 +112,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       );
   }
   const roadMesh = new THREE.Mesh(rb.build(), sceneryVC());
+  roadMesh.receiveShadow = true;
   group.add(roadMesh);
 
   // --- Road skirt (sides down to the terrain) for raised sections ---
@@ -482,10 +483,17 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
 
   // --- Terrain ---
   const terrain = buildTerrain(t, ts, pal.ground, pal.groundFar);
+  terrain.mesh.receiveShadow = true;
   group.add(terrain.mesh);
 
   // --- Biome scenery (landmarks, vegetation, animals) ---
   const scenery = buildFarmScenery(t, ts, terrain.height);
+  scenery.traverse((o) => {
+    if (o instanceof THREE.Mesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
   group.add(scenery);
 
   const spinners = (scenery.userData.spinners ?? []) as { hub: THREE.Object3D; speed: number }[];

@@ -19,6 +19,7 @@ import { Effects, TIER_COLOURS } from '../render/effects';
 import { KartView } from '../render/kartView';
 import type { SceneBundle } from '../render/scene';
 import { RaceSim, type Kart, type RaceEvent } from '../race/raceSim';
+import { ComboSystem } from '../race/comboSystem';
 import { loadTrack } from '../track/client';
 import { buildTrackMeshes, type TrackMeshes } from '../track/mesh';
 import type { TrackData } from '../track/types';
@@ -54,6 +55,7 @@ export interface RaceResult {
   playerTime: number;
   bestLap: number;
   kiwifruit: number;
+  combo?: { best: number; score: number; rank: string; bonusKiwifruit: number };
   ghost?: number[];
 }
 
@@ -89,6 +91,7 @@ export class RaceSession {
   private ghostView: KartView | null = null;
   private resultSent = false;
   private warning = false;
+  readonly combo = new ComboSystem();
 
   constructor(private ctx: SessionContext) {
     this.loop = new FixedLoop({
@@ -233,6 +236,12 @@ export class RaceSession {
     }
     this.extras?.step(dt, input);
     for (const e of this.sim.drainEvents()) this.onEvent(e);
+    if (this.sim.phase === 'racing' && !pl.finished) {
+      this.combo.step(dt, pl.st.drift.active || !pl.st.grounded);
+      if (this.combo.fever && pl.st.speed > 5) {
+        pl.st.speed = Math.min(pl.stats.topSpeed * 1.12, pl.st.speed + 6 * dt);
+      }
+    }
     if (this.sim.player.finished && this.finishedT < 0) this.finishedT = 0;
     if (this.finishedT >= 0) {
       this.finishedT += dt;
@@ -283,6 +292,7 @@ export class RaceSession {
         break;
       case 'rescue':
         if (e.kart === pi) {
+          this.combo.breakCombo();
           hud.say(AFTER_RESCUE, 2);
           hud.captionText('Rescue chopper');
           haptics.rescue();
@@ -293,6 +303,7 @@ export class RaceSession {
         if (e.kart === pi) {
           audio.turbo(e.tier);
           haptics.boost();
+          this.triggerCombo('DRIFT BOOST!', 150 * e.tier);
           if (e.tier >= 3) hud.say(CALLOUTS[Math.floor(uiRandom() * CALLOUTS.length)]);
         }
         for (let k = 0; k < 6; k++)
@@ -327,13 +338,20 @@ export class RaceSession {
         }
         break;
       case 'trick':
-        if (e.kart === pi) hud.say('Hard out!');
+        if (e.kart === pi) {
+          hud.say('Hard out!');
+          this.triggerCombo('AIR TRICK!', 120);
+        }
         break;
       case 'spin':
-        if (e.kart === pi) haptics.spin();
+        if (e.kart === pi) {
+          this.combo.breakCombo();
+          haptics.spin();
+        }
         break;
       case 'rocket':
         if (e.kart === pi) {
+          if (e.good) this.triggerCombo('ROCKET START!', 150);
           hud.say(e.good ? 'Chur! Rocket start' : 'Stalled!');
           if (!e.good) audio.stall();
         }
@@ -346,12 +364,26 @@ export class RaceSession {
       default:
         break;
     }
+    if (e.type === 'custom' && e.kart === pi) {
+      if (e.name === 'pad') this.triggerCombo('BOOST PAD!', 100);
+      else if (e.name === 'draft') this.triggerCombo('SLIPSTREAM!', 100);
+      else if (e.name === 'kiwi') this.triggerCombo('KIWIFRUIT!', 50);
+      else if (e.name === 'itemUse') this.triggerCombo('ITEM USE!', 60);
+      else if (e.name === 'kiwiLost') this.combo.breakCombo();
+    }
     if (e.type === 'spin' || e.type === 'custom') this.extras?.onEvent(e);
     if (this.ctx.settings.taunts) {
       const pick = this.taunts.onEvent(e, this.tauntView);
       if (pick && audio.taunt(pick.line))
         hud.captionText(`${CHARACTERS[pick.character].name}: ${pick.line.text}`, 2.5);
     }
+  }
+
+  private triggerCombo(action: string, basePoints: number): void {
+    if (this.sim.phase !== 'racing' || this.sim.player.finished) return;
+    const res = this.combo.trigger(action, basePoints);
+    this.ctx.audio.combo(res.multiplier, res.feverStarted);
+    if (res.feverStarted) this.ctx.hud.say('FEVER MODE!', 1.8);
   }
 
   private render(alpha: number, dt: number): void {
@@ -391,8 +423,12 @@ export class RaceSession {
           this.effects.sparks(p, k.st.drift.tier);
           if (k.st.drift.tier === 0) this.effects.puff(p, '#bbbbbb', 0.4);
         }
-        if (k.st.boostT > 0)
-          this.effects.puff(v.exhaust.getWorldPosition(new THREE.Vector3()), '#ff9f43', 0.45);
+        if (k.st.boostT > 0 || (k.isPlayer && this.combo.fever))
+          this.effects.puff(
+            v.exhaust.getWorldPosition(new THREE.Vector3()),
+            k.isPlayer && this.combo.fever ? '#ffe066' : '#ff9f43',
+            k.isPlayer && this.combo.fever ? 0.55 : 0.45,
+          );
         if (k.st.drift.active && k.st.grounded && !k.st.offroad) {
           const sl = v.sparkL.getWorldPosition(new THREE.Vector3());
           const sr = v.sparkR.getWorldPosition(new THREE.Vector3());
@@ -424,15 +460,7 @@ export class RaceSession {
     this.extras?.render(alpha, dt);
     this.meshes.update?.(dt);
     this.camera.update(player.st, alpha, dt, player.stats.topSpeed);
-    // Sun follows the camera so the shadowless toon lighting stays consistent.
-    gfx.sun.position.set(
-      gfx.camera.position.x + 120,
-      gfx.camera.position.y + 220,
-      gfx.camera.position.z + 80,
-    );
-    gfx.sun.target.position.copy(gfx.camera.position);
-    gfx.sun.target.updateMatrixWorld();
-    gfx.renderer.render(gfx.scene, gfx.camera);
+    gfx.render(new THREE.Vector3(player.st.x, player.st.y, player.st.z));
     // HUD.
     this.warning = this.extras?.incomingWarning() ?? false;
     this.ctx.hud.update(dt, {
@@ -444,6 +472,13 @@ export class RaceSession {
       wrongWay: player.wrongWay,
       time: sim.phase === 'countdown' ? 0 : player.finished ? player.finishTime : sim.time,
       warning: this.warning,
+      combo: {
+        count: this.combo.count,
+        multiplier: this.combo.multiplier,
+        fever: this.combo.fever,
+        timerFraction: this.combo.timerFraction,
+        action: this.combo.lastAction,
+      },
     });
     this.ctx.hud.drawMinimap(
       sim.karts.map((k) => ({ x: k.st.x, z: k.st.z, isPlayer: k.isPlayer, character: k.character })),
@@ -479,6 +514,7 @@ export class RaceSession {
       .sort((a, b) => a.time - b.time);
     standings.forEach((s, i) => (s.place = i + 1));
     const me = standings.find((s) => s.isPlayer)!;
+    const bonusKiwifruit = this.combo.bonusKiwifruit;
     return {
       track: this.track,
       setup: this.setup,
@@ -486,7 +522,13 @@ export class RaceSession {
       playerPlace: me.place,
       playerTime: me.time,
       bestLap: sim.player.lapTimes.length ? Math.min(...sim.player.lapTimes) : 0,
-      kiwifruit: sim.player.st.kiwifruit,
+      kiwifruit: sim.player.st.kiwifruit + bonusKiwifruit,
+      combo: {
+        best: this.combo.bestCombo,
+        score: this.combo.totalScore,
+        rank: this.combo.rank(),
+        bonusKiwifruit,
+      },
       ghost: this.ghostRec.length ? this.ghostRec : undefined,
     };
   }
