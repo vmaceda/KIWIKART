@@ -20,7 +20,7 @@ import type {
   ParachuteDrop,
   PavObj,
   StampedeObj,
-  ZorbObj,
+  BubbleObj,
 } from './types';
 
 export const ITEM_ORDER = Object.keys(ODDS) as ItemId[];
@@ -44,7 +44,7 @@ export class ItemsModule implements SimModule {
   readonly birds: BirdObj[] = [];
   readonly jandals: JandalObj[] = [];
   readonly stampedes: StampedeObj[] = [];
-  readonly zorbs: ZorbObj[] = [];
+  readonly bubbles: BubbleObj[] = [];
   readonly cyclones: CycloneObj[] = [];
   readonly cones: PavObj[] = [];
   readonly parachutes: ParachuteDrop[] = [];
@@ -138,7 +138,7 @@ export class ItemsModule implements SimModule {
     this.stepBirds(dt);
     this.stepJandals(dt);
     this.stepStampedes(dt);
-    this.stepZorbs(dt);
+    this.stepBubbles(dt);
     this.stepCyclones(dt);
   }
 
@@ -332,8 +332,8 @@ export class ItemsModule implements SimModule {
         }
         break;
       }
-      case 'zorb':
-        this.zorbs.push({
+      case 'megaBubble':
+        this.bubbles.push({
           id: this.nextId++,
           s: tr.wrap(s + 3.2 / tr.sp),
           lateral: k.st.proj.lateral,
@@ -783,52 +783,52 @@ export class ItemsModule implements SimModule {
     }
   }
 
-  private stepZorbs(dt: number): void {
+  private stepBubbles(dt: number): void {
     const tr = this.sim.track;
-    const Z = ITEMS.zorb;
-    for (let i = this.zorbs.length - 1; i >= 0; i--) {
-      const z = this.zorbs[i];
-      z.age += dt;
-      z.s = tr.wrap(z.s + (Z.speed * dt) / tr.sp);
-      z.lateral *= 1 - Math.min(1, dt * 1.5);
-      z.vy -= 26 * dt;
-      z.yOffset += z.vy * dt;
-      if (z.yOffset <= 0) {
-        z.yOffset = 0;
-        z.vy = 10.5;
+    const B = ITEMS.megaBubble;
+    for (let i = this.bubbles.length - 1; i >= 0; i--) {
+      const b = this.bubbles[i];
+      b.age += dt;
+      b.s = tr.wrap(b.s + (B.speed * dt) / tr.sp);
+      b.lateral *= 1 - Math.min(1, dt * 1.5);
+      b.vy -= 26 * dt;
+      b.yOffset += b.vy * dt;
+      if (b.yOffset <= 0) {
+        b.yOffset = 0;
+        b.vy = 10.5;
       }
-      if (z.age > Z.life) {
-        this.zorbs.splice(i, 1);
+      if (b.age > B.life) {
+        this.bubbles.splice(i, 1);
         continue;
       }
-      if (z.yOffset > 3.2) continue;
+      if (b.yOffset > 3.2) continue;
       for (const k of this.sim.karts) {
-        if (!this.active(k) || k.index === z.owner || z.hits.includes(k.index)) continue;
-        const { d, ds } = this.sep(k, z.s, z.lateral);
-        if (d > Z.radius) continue;
-        z.hits.push(k.index);
+        if (!this.active(k) || k.index === b.owner || b.hits.includes(k.index)) continue;
+        const { d, ds } = this.sep(k, b.s, b.lateral);
+        if (d > B.radius) continue;
+        b.hits.push(k.index);
         if (!this.blockedFromBehind(k, ds)) {
           if (this.reflectT[k.index] > 0) {
             this.reflectT[k.index] = 0;
             const attacker =
-              z.owner >= 0 && z.owner !== k.index && this.active(this.sim.karts[z.owner])
-                ? this.sim.karts[z.owner]
+              b.owner >= 0 && b.owner !== k.index && this.active(this.sim.karts[b.owner])
+                ? this.sim.karts[b.owner]
                 : null;
             this.sim.emit({ type: 'custom', name: 'reflected', kart: k.index, data: attacker?.index ?? -1 });
             if (attacker) {
-              attacker.st.flattenT = Z.flattenTime + Z.pumpTime;
+              attacker.st.flattenT = B.flattenTime + B.pumpTime;
               attacker.st.boostT = 0;
               attacker.hits++;
-              this.sim.emit({ type: 'custom', name: 'zorbFlatten', kart: attacker.index, data: k.index });
+              this.sim.emit({ type: 'custom', name: 'bubbleFlatten', kart: attacker.index, data: k.index });
             }
           } else if (k.shieldT > 0) {
             k.shieldT = 0;
             this.sim.emit({ type: 'custom', name: 'blocked', kart: k.index });
           } else {
-            k.st.flattenT = Z.flattenTime + Z.pumpTime;
+            k.st.flattenT = B.flattenTime + B.pumpTime;
             k.st.boostT = 0;
             k.hits++;
-            this.sim.emit({ type: 'custom', name: 'zorbFlatten', kart: k.index, data: z.owner });
+            this.sim.emit({ type: 'custom', name: 'bubbleFlatten', kart: k.index, data: b.owner });
           }
         }
       }

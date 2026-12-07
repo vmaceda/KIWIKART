@@ -426,9 +426,9 @@ export class RaceSession {
       else if (e.name === 'itemUse') this.triggerCombo('ITEM USE!', 60);
       else if (e.name === 'reflected') this.triggerCombo('BOUNCED BACK!', 200);
       else if (e.name === 'warpSwap') this.triggerCombo('WARP SWAP!', 150);
-      else if (e.name === 'kiwiLost' || e.name === 'zorbFlatten') this.combo.breakCombo();
-    } else if (e.type === 'custom' && e.name === 'zorbFlatten' && e.data === pi) {
-      this.triggerCombo('ZORB SQUASH!', 180);
+      else if (e.name === 'kiwiLost' || e.name === 'bubbleFlatten') this.combo.breakCombo();
+    } else if (e.type === 'custom' && e.name === 'bubbleFlatten' && e.data === pi) {
+      this.triggerCombo('BUBBLE SQUASH!', 180);
     }
     if (e.type === 'spin' || e.type === 'custom') this.extras?.onEvent(e);
     if (this.ctx.settings.taunts) {

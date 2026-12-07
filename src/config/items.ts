@@ -22,7 +22,7 @@ export type ItemId =
   | 'keaRaid'
   | 'polarBlast'
   | 'sheepStampede'
-  | 'zorb'
+  | 'megaBubble'
   | 'mirrorBounce'
   | 'kiwiMagnet'
   | 'cyclone'
@@ -48,7 +48,7 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   keaRaid: 'Kea Raid',
   polarBlast: 'Polar Blast',
   sheepStampede: 'Sheep Stampede',
-  zorb: 'Giant Zorb',
+  megaBubble: 'Mega Bubble',
   mirrorBounce: 'Mirror Bounce',
   kiwiMagnet: 'Kiwi Magnet',
   cyclone: 'Tāwhiri Cyclone',
@@ -76,7 +76,7 @@ export const ODDS: Record<ItemId, [number, number, number, number, number]> = {
   keaRaid: [0, 0, 0, 2, 4],
   polarBlast: [0, 0, 0, 1, 3],
   sheepStampede: [0, 3, 6, 8, 10],
-  zorb: [0, 6, 10, 12, 10],
+  megaBubble: [0, 6, 10, 12, 10],
   mirrorBounce: [12, 10, 8, 4, 2],
   kiwiMagnet: [8, 10, 8, 6, 4],
   cyclone: [0, 5, 10, 10, 8],
@@ -104,7 +104,7 @@ export const ENABLED_ITEMS: ItemId[] = [
   'mudBomb',
   'sandflies',
   'southernCross',
-  'zorb',
+  'megaBubble',
   'mirrorBounce',
   'kiwiMagnet',
   'cyclone',
@@ -122,7 +122,7 @@ export const ITEMS = {
   jandal: { speed: 44, radius: 1.6, returnAt: 1.1, life: 2.4 },
   hokeyPokey: { duration: 4.2 },
   sheepStampede: { count: 4, speed: 46, radius: 1.6, life: 5 },
-  zorb: { speed: 54, radius: 2.6, life: 7, flattenTime: 1.1, pumpTime: 0.45 },
+  megaBubble: { speed: 54, radius: 2.6, life: 7, flattenTime: 1.1, pumpTime: 0.45 },
   mirrorBounce: { duration: 10 },
   kiwiMagnet: { duration: 8, range: 18 },
   cyclone: { speed: 46, radius: 3.8, life: 6 },

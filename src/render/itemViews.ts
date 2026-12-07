@@ -148,7 +148,7 @@ export class ItemViews {
   private cones: Pool;
   private jandals: Pool;
   private stampedes: Pool;
-  private zorbs: THREE.Group[] = [];
+  private bubbles: THREE.Group[] = [];
   private cyclones: THREE.Mesh[] = [];
   private shields: THREE.Mesh[] = [];
   private reflectors: THREE.Mesh[] = [];
@@ -194,20 +194,20 @@ export class ItemViews {
       this.shields.push(m);
       this.group.add(m);
     }
-    const zorbOuterMat = new THREE.MeshToonMaterial({
+    const bubbleOuterMat = new THREE.MeshToonMaterial({
       color: 0x7dd3fc,
       emissive: 0x0284c7,
       transparent: true,
       opacity: 0.42,
     });
-    const zorbInnerMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, wireframe: true });
-    const zorbOuterGeo = new THREE.SphereGeometry(2.1, 18, 14);
-    const zorbInnerGeo = new THREE.IcosahedronGeometry(1.5, 1);
+    const bubbleInnerMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, wireframe: true });
+    const bubbleOuterGeo = new THREE.SphereGeometry(2.1, 18, 14);
+    const bubbleInnerGeo = new THREE.IcosahedronGeometry(1.5, 1);
     for (let i = 0; i < 6; i++) {
       const g = new THREE.Group();
-      g.add(new THREE.Mesh(zorbOuterGeo, zorbOuterMat), new THREE.Mesh(zorbInnerGeo, zorbInnerMat));
+      g.add(new THREE.Mesh(bubbleOuterGeo, bubbleOuterMat), new THREE.Mesh(bubbleInnerGeo, bubbleInnerMat));
       g.visible = false;
-      this.zorbs.push(g);
+      this.bubbles.push(g);
       this.group.add(g);
     }
     const reflectMat = new THREE.MeshBasicMaterial({
@@ -390,17 +390,17 @@ export class ItemViews {
         m.rotation.y = this.t * 1.5;
       }
     });
-    for (let i = 0; i < this.zorbs.length; i++) {
-      const g = this.zorbs[i];
-      const z = this.items.zorbs[i];
-      g.visible = !!z;
-      if (z) {
-        const p = tr.pointAt(z.s, z.lateral);
-        g.position.set(p.x, p.y + 2.1 + z.yOffset, p.z);
+    for (let i = 0; i < this.bubbles.length; i++) {
+      const g = this.bubbles[i];
+      const b = this.items.bubbles[i];
+      g.visible = !!b;
+      if (b) {
+        const p = tr.pointAt(b.s, b.lateral);
+        g.position.set(p.x, p.y + 2.1 + b.yOffset, p.z);
         g.rotation.y = p.heading;
-        g.children[0].rotation.x = z.age * 10;
-        g.children[1].rotation.x = z.age * 10;
-        g.children[1].rotation.z = z.age * 5;
+        g.children[0].rotation.x = b.age * 10;
+        g.children[1].rotation.x = b.age * 10;
+        g.children[1].rotation.z = b.age * 5;
       }
     }
     this.sim.karts.forEach((_, i) => {

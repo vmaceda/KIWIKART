@@ -68,7 +68,7 @@ export interface StampedeObj {
   age: number;
 }
 
-export interface ZorbObj {
+export interface BubbleObj {
   id: number;
   s: number;
   lateral: number;
