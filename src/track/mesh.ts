@@ -293,12 +293,21 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
     if (f.type === 'boostPad') {
       const i = f.s;
       const h = ts.headingAt(i);
-      const padMat = new THREE.MeshBasicMaterial({ color: 0x00f5ff });
+      const midP = P(ts.wrap(i + 2), f.lateral, 0.04);
+      const basePad = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 0.05, 6.2),
+        new THREE.MeshBasicMaterial({ color: 0xe53935 }),
+      );
+      basePad.position.set(midP.x, midP.y, midP.z);
+      basePad.rotation.y = h;
+      group.add(basePad);
+
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0xffeb3b });
       for (let c = 0; c < 3; c++) {
-        const p = P(ts.wrap(i + c * 2), f.lateral, 0.05);
+        const p = P(ts.wrap(i + c * 2), f.lateral, 0.08);
         const chev = new THREE.Mesh(
-          new THREE.ConeGeometry(1.4, 1.6, 3).rotateX(Math.PI / 2).scale(1, 0.05, 1),
-          padMat,
+          new THREE.ConeGeometry(1.3, 1.5, 3).rotateX(Math.PI / 2).scale(1, 0.05, 1),
+          arrowMat,
         );
         chev.position.set(p.x, p.y, p.z);
         chev.rotation.y = h;
@@ -308,7 +317,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       tunnelUpdaters.push((dt) => {
         padT += dt * 7;
         const pulse = 0.5 + 0.5 * Math.sin(padT);
-        padMat.color.setRGB(pulse * 0.2, 0.85 + pulse * 0.15, 1.0);
+        arrowMat.color.setRGB(1.0, 0.85 + pulse * 0.15, 0.15 + pulse * 0.65);
       });
       const p = P(ts.wrap(i + 2), f.lateral, 0.03);
       supports.box(3.4, 0.02, f.len, '#4fc3f7', [p.x, p.y, p.z], [0, h, 0]);

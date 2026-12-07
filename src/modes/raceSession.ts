@@ -456,6 +456,12 @@ export class RaceSession {
       v.root.visible = !(k.rescueT > 0 && k.rescueT < 0.6 * 1.5 && k.rescueT > 0.4 * 1.5) || true;
       const victory = k.finished && k.place <= 3;
       const groundY = sim.track.height(k.st.proj.i, k.st.proj.t, k.st.proj.lateral);
+      const i0 = sim.track.wrap(k.st.proj.i - 1);
+      const i1 = sim.track.wrap(k.st.proj.i + 1);
+      const slope = Math.atan2(
+        sim.track.height(i1, 0, k.st.proj.lateral) - sim.track.height(i0, 0, k.st.proj.lateral),
+        2 * sim.track.sp,
+      );
       const inTunnel = this.tunnels.some((tn) => {
         const d = (k.st.proj.s - tn.s + sim.track.n) % sim.track.n;
         return d <= tn.len;
@@ -474,6 +480,7 @@ export class RaceSession {
         },
         sim.track.t.bank[k.st.proj.i],
         groundY,
+        slope,
       );
       if (k.rescueT > 0) this.rescueLift(k, v);
     }

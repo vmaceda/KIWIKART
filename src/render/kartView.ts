@@ -182,14 +182,14 @@ export class KartView {
   }
 
   /** Interpolated pose plus animation. */
-  update(k: KartState, alpha: number, dt: number, flags: KartViewFlags, bank: number, groundY?: number): void {
+  update(k: KartState, alpha: number, dt: number, flags: KartViewFlags, bank: number, groundY?: number, slope = 0): void {
     this.time += dt;
     const x = lerp(k.prevX, k.x, alpha);
     const y = lerp(k.prevY, k.y, alpha);
     const z = lerp(k.prevZ, k.z, alpha);
     const h = k.prevHeading + wrapAngle(k.heading - k.prevHeading) * alpha;
     const slip = k.prevSlip + wrapAngle(k.slip - k.prevSlip) * alpha;
-    this.root.position.set(x, y + (k.loopIndex < 0 ? 0.06 : 0), z);
+    this.root.position.set(x, y + (k.loopIndex < 0 ? 0.08 : 0), z);
     this.root.rotation.set(0, h + slip, 0);
     if (k.flattenT > 0.45) {
       this.root.scale.set(1.38, 0.24, 1.32);
@@ -222,8 +222,8 @@ export class KartView {
     } else {
       this.chassis.rotation.x = lerp(
         this.chassis.rotation.x,
-        k.grounded ? 0 : -Math.max(-0.3, Math.min(0.3, k.vy * 0.04)),
-        Math.min(1, dt * 8),
+        k.grounded ? -slope : -Math.max(-0.3, Math.min(0.3, k.vy * 0.04)),
+        Math.min(1, dt * 10),
       );
     }
     this.bountyMarker.visible = !!flags.bounty;
