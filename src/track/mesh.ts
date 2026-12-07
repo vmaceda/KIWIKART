@@ -116,6 +116,18 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
   roadMesh.receiveShadow = true;
   group.add(roadMesh);
 
+  // --- Reflective road-edge cat's-eye markers so road curves stay crystal clear at night & in tunnels ---
+  const markerKit = new MeshKit();
+  for (let i = 0; i < n; i += 8) {
+    if (inLoop(i)) continue;
+    const h = ts.headingAt(i);
+    const ml = P(i, t.wL[i] - 0.15, 0.08);
+    const mr = P(i, -t.wR[i] + 0.15, 0.08);
+    markerKit.box(0.22, 0.08, 0.45, '#fff59d', [ml.x, ml.y, ml.z], [0, h, 0]);
+    markerKit.box(0.22, 0.08, 0.45, '#fff59d', [mr.x, mr.y, mr.z], [0, h, 0]);
+  }
+  group.add(new THREE.Mesh(markerKit.build(), new THREE.MeshBasicMaterial({ vertexColors: true })));
+
   // --- Road skirt (sides down to the terrain) for raised sections ---
   const sk = new Builder();
   const skirtCol = C('#6d5a45');

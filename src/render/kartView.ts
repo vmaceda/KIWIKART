@@ -23,6 +23,7 @@ export interface KartViewFlags {
   defeat: boolean;
   stuntSpin?: number;
   bounty?: boolean;
+  headlights?: boolean;
 }
 
 export class KartView {
@@ -46,8 +47,13 @@ export class KartView {
   readonly shadow: THREE.Mesh;
   private slipCone: THREE.Group;
   private bountyMarker: THREE.Mesh;
+  private headlightPods = new THREE.Group();
+  private headlightBeams = new THREE.Group();
+  private spotLight: THREE.SpotLight | null = null;
+  private spotTarget = new THREE.Object3D();
+  private headlightOpen = 0;
 
-  constructor(readonly character: CharacterId, bodyId: KartBodyId = 'farmUte') {
+  constructor(readonly character: CharacterId, bodyId: KartBodyId = 'farmUte', withSpotLight = false) {
     const parts = buildCharacter(character);
     const paint = CHARACTERS[character].colour;
     const mat = toonVC();
@@ -131,6 +137,42 @@ export class KartView {
     this.bountyMarker.position.set(0, 2.35, 0);
     this.bountyMarker.visible = false;
     this.root.add(this.bountyMarker);
+    // Pop-up headlight pods + translucent light beams
+    const podMat = new THREE.MeshBasicMaterial({ color: 0x252630 });
+    const lensMat = new THREE.MeshBasicMaterial({ color: 0xfff8cc });
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xfff5b8,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    for (const s of [1, -1]) {
+      const pod = new THREE.Group();
+      pod.position.set(0.42 * s, 0.44, 0.86);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.24), podMat);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 10).rotateX(Math.PI / 2), lensMat);
+      lens.position.set(0, 0, 0.12);
+      pod.add(box, lens);
+      this.headlightPods.add(pod);
+
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(1.6, 11, 14, 1, true), beamMat);
+      beam.rotation.x = -Math.PI / 2;
+      beam.position.set(0.42 * s, 0.42, 6.4);
+      this.headlightBeams.add(beam);
+    }
+    this.headlightPods.scale.set(1, 0.01, 1);
+    this.headlightPods.visible = false;
+    this.headlightBeams.visible = false;
+    this.chassis.add(this.headlightPods, this.headlightBeams);
+    if (withSpotLight) {
+      this.spotLight = new THREE.SpotLight(0xfff5cc, 48, 75, 0.58, 0.65, 1.15);
+      this.spotLight.position.set(0, 0.85, 1.0);
+      this.spotTarget.position.set(0, 0.1, 24);
+      this.spotLight.target = this.spotTarget;
+      this.spotLight.visible = false;
+      this.chassis.add(this.spotLight, this.spotTarget);
+    }
     this.chassis.traverse((o) => {
       if (o instanceof THREE.Mesh && o.parent !== this.slipCone && o.material !== outline) {
         o.castShadow = true;
@@ -189,6 +231,12 @@ export class KartView {
       this.bountyMarker.rotation.y = this.time * 3.5;
       this.bountyMarker.position.y = 2.35 + Math.sin(this.time * 5) * 0.14;
     }
+    const wantLights = !!flags.headlights;
+    this.headlightOpen = lerp(this.headlightOpen, wantLights ? 1 : 0, Math.min(1, dt * 10));
+    this.headlightPods.visible = this.headlightOpen > 0.04;
+    this.headlightPods.scale.set(1, Math.max(0.02, this.headlightOpen), 1);
+    this.headlightBeams.visible = this.headlightOpen > 0.6;
+    if (this.spotLight) this.spotLight.visible = this.headlightOpen > 0.5;
     this.wheelSpin += (k.speed / 0.33) * dt;
     this.frontL.rotation.x = this.wheelSpin;
     this.frontR.rotation.x = this.wheelSpin;

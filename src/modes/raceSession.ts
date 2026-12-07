@@ -20,6 +20,7 @@ import { Effects, TIER_COLOURS } from '../render/effects';
 import { KartView } from '../render/kartView';
 import type { SceneBundle } from '../render/scene';
 import { RaceSim, type Kart, type RaceEvent } from '../race/raceSim';
+import type { TimeOfDay } from '../render/scene';
 import { ComboSystem } from '../race/comboSystem';
 import { loadTrack } from '../track/client';
 import { buildTrackMeshes, type TrackMeshes } from '../track/mesh';
@@ -105,6 +106,8 @@ export class RaceSession {
   private bountyIndex = -1;
   private prevBountyPlace = 9;
   private lastBountyAt = -99;
+  private tod: TimeOfDay = 'day';
+  private tunnels: { s: number; len: number }[] = [];
 
   constructor(private ctx: SessionContext) {
     this.loop = new FixedLoop({
@@ -119,6 +122,8 @@ export class RaceSession {
     const t = this.track;
     const gfx = this.ctx.gfx;
     const tod = new Rng(t.seedCode).pick(['day', 'day', 'sunset', 'night'] as const);
+    this.tod = tod;
+    this.tunnels = t.features.filter((f) => f.type === 'tunnel').map((f) => ({ s: f.s, len: f.len }));
     gfx.setPalette(BIOMES[t.biome].palette, tod);
     if (tod !== 'day') this.ctx.hud.say(tod === 'sunset' ? 'Golden Sunset' : 'Starry Night', 2.2);
     this.meshes = buildTrackMeshes(t);
@@ -152,7 +157,7 @@ export class RaceSession {
     };
     if (this.ctx.settings.taunts) this.ctx.audio.preloadTaunts(sim.karts.map((k) => k.character));
     for (const k of this.sim.karts) {
-      const v = new KartView(k.character, k.isPlayer ? (setup.body ?? 'farmUte') : 'farmUte');
+      const v = new KartView(k.character, k.isPlayer ? (setup.body ?? 'farmUte') : 'farmUte', k.isPlayer);
       this.views.push(v);
       this.root.add(v.root, v.shadow);
     }
@@ -451,6 +456,10 @@ export class RaceSession {
       v.root.visible = !(k.rescueT > 0 && k.rescueT < 0.6 * 1.5 && k.rescueT > 0.4 * 1.5) || true;
       const victory = k.finished && k.place <= 3;
       const groundY = sim.track.height(k.st.proj.i, k.st.proj.t, k.st.proj.lateral);
+      const inTunnel = this.tunnels.some((tn) => {
+        const d = (k.st.proj.s - tn.s + sim.track.n) % sim.track.n;
+        return d <= tn.len;
+      });
       v.update(
         k.st,
         alpha,
@@ -461,6 +470,7 @@ export class RaceSession {
           defeat: k.finished && k.place > 5,
           stuntSpin: k.isPlayer && this.stuntT > 0 ? this.stuntT / 0.45 : 0,
           bounty: k.index === this.bountyIndex,
+          headlights: this.tod !== 'day' || inTunnel,
         },
         sim.track.t.bank[k.st.proj.i],
         groundY,

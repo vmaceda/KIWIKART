@@ -93,11 +93,11 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
     const fogCol = tod === 'night' ? '#151f46' : tod === 'sunset' ? '#eb7a54' : p.fog;
     scene.fog = new THREE.Fog(fogCol, p.fogNear, p.fogFar);
     scene.background = new THREE.Color(hor);
-    sun.color.set(tod === 'night' ? '#9bc2ff' : tod === 'sunset' ? '#ffbe73' : p.sun);
-    sun.intensity = tod === 'night' ? 1.45 : tod === 'sunset' ? 2.1 : 2.35;
-    hemi.color.set(tod === 'night' ? '#3d589c' : tod === 'sunset' ? '#ffad78' : p.ambientSky);
-    hemi.groundColor.set(tod === 'night' ? '#1c243a' : tod === 'sunset' ? '#5c394a' : p.ambientGround);
-    hemi.intensity = tod === 'night' ? 1.05 : tod === 'sunset' ? 1.25 : 1.4;
+    sun.color.set(tod === 'night' ? '#b0d0ff' : tod === 'sunset' ? '#ffbe73' : p.sun);
+    sun.intensity = tod === 'night' ? 1.65 : tod === 'sunset' ? 2.1 : 2.35;
+    hemi.color.set(tod === 'night' ? '#4f6eb8' : tod === 'sunset' ? '#ffad78' : p.ambientSky);
+    hemi.groundColor.set(tod === 'night' ? '#25304d' : tod === 'sunset' ? '#5c394a' : p.ambientGround);
+    hemi.intensity = tod === 'night' ? 1.25 : tod === 'sunset' ? 1.25 : 1.4;
     stars.visible = tod !== 'day';
     const discCol = tod === 'night' ? '#dceeff' : tod === 'sunset' ? '#ff9e44' : '#fff4a3';
     (sunDisc.material as THREE.MeshBasicMaterial).color.set(discCol);
