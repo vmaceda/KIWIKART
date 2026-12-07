@@ -149,6 +149,16 @@ export class KartView {
     const slip = k.prevSlip + wrapAngle(k.slip - k.prevSlip) * alpha;
     this.root.position.set(x, y + (k.loopIndex < 0 ? 0.06 : 0), z);
     this.root.rotation.set(0, h + slip, 0);
+    if (k.flattenT > 0.45) {
+      this.root.scale.set(1.38, 0.24, 1.32);
+    } else if (k.flattenT > 0) {
+      const p = 1 - k.flattenT / 0.45;
+      const sy = 0.24 + 0.76 * (1 + Math.sin(p * Math.PI * 2.5) * 0.28 * (1 - p));
+      const sxz = 1 + (1 - sy) * 0.35;
+      this.root.scale.set(sxz, sy, sxz);
+    } else {
+      this.root.scale.set(1, 1, 1);
+    }
     if (groundY !== undefined && k.loopIndex < 0) {
       this.shadow.visible = true;
       const alt = Math.max(0, y - groundY);
@@ -208,6 +218,7 @@ export class KartView {
     let headYaw = flags.lookBack ? 2.2 : -k.steer * 0.35;
     let headPitch = 0;
     if (k.spinT > 0) headYaw = Math.sin(this.time * 18) * 0.5;
+    if (k.flattenT > 0 && k.flattenT <= 0.45) headYaw = Math.sin(this.time * 34) * 0.68;
     if (flags.victory) headPitch = -0.25 + Math.sin(this.time * 8) * 0.12;
     if (flags.defeat) headPitch = 0.3;
     this.head.rotation.y = lerp(this.head.rotation.y, headYaw, Math.min(1, dt * 9));

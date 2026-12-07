@@ -192,7 +192,7 @@ describe('Excitement features: loops, tunnels, split roads & faster karts', () =
     expect(items.bins.length).toBe(beforeBins + 1);
     expect(items.bins[items.bins.length - 1].dodgy).toBe(true);
 
-    expect(ENABLED_ITEMS.length).toBe(19);
+    expect(ENABLED_ITEMS.length).toBe(20);
     for (const id of ['bungy', 'jetBoat', 'keaRaid', 'polarBlast', 'mudBomb', 'sandflies', 'southernCross'] as const) {
       items.give(p, id);
       items.fire(p, 0);

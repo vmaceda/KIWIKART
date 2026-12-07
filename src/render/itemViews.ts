@@ -148,6 +148,7 @@ export class ItemViews {
   private cones: Pool;
   private jandals: Pool;
   private stampedes: Pool;
+  private zorbs: THREE.Group[] = [];
   private shields: THREE.Mesh[] = [];
   private t = 0;
 
@@ -189,6 +190,22 @@ export class ItemViews {
       m.visible = false;
       this.shields.push(m);
       this.group.add(m);
+    }
+    const zorbOuterMat = new THREE.MeshToonMaterial({
+      color: 0x7dd3fc,
+      emissive: 0x0284c7,
+      transparent: true,
+      opacity: 0.42,
+    });
+    const zorbInnerMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, wireframe: true });
+    const zorbOuterGeo = new THREE.SphereGeometry(2.1, 18, 14);
+    const zorbInnerGeo = new THREE.IcosahedronGeometry(1.5, 1);
+    for (let i = 0; i < 6; i++) {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(zorbOuterGeo, zorbOuterMat), new THREE.Mesh(zorbInnerGeo, zorbInnerMat));
+      g.visible = false;
+      this.zorbs.push(g);
+      this.group.add(g);
     }
   }
 
@@ -337,6 +354,19 @@ export class ItemViews {
         m.rotation.y = this.t * 1.5;
       }
     });
+    for (let i = 0; i < this.zorbs.length; i++) {
+      const g = this.zorbs[i];
+      const z = this.items.zorbs[i];
+      g.visible = !!z;
+      if (z) {
+        const p = tr.pointAt(z.s, z.lateral);
+        g.position.set(p.x, p.y + 2.1 + z.yOffset, p.z);
+        g.rotation.y = p.heading;
+        g.children[0].rotation.x = z.age * 10;
+        g.children[1].rotation.x = z.age * 10;
+        g.children[1].rotation.z = z.age * 5;
+      }
+    }
   }
 
   dispose(): void {

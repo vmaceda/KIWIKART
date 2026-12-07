@@ -68,6 +68,17 @@ export interface StampedeObj {
   age: number;
 }
 
+export interface ZorbObj {
+  id: number;
+  s: number;
+  lateral: number;
+  yOffset: number;
+  vy: number;
+  owner: number;
+  age: number;
+  hits: number[];
+}
+
 export interface ParachuteDrop {
   id: number;
   s: number;

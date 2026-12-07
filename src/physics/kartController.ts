@@ -68,6 +68,7 @@ export interface KartState {
   knockZ: number;
   spinT: number;
   stallT: number;
+  flattenT: number;
   trickArmed: boolean;
   trickWindow: number;
   proj: Projection;
@@ -126,6 +127,7 @@ export function makeKartState(track: TrackSpace, s: number, lateral: number): Ka
     knockZ: 0,
     spinT: 0,
     stallT: 0,
+    flattenT: 0,
     trickArmed: false,
     trickWindow: 0,
     proj: { i: track.wrap(Math.floor(s)), t: 0, s, lateral },
@@ -187,7 +189,8 @@ export function boost(k: KartState, seconds: number, kind = 1): void {
 }
 
 export function topSpeedOf(k: KartState, stats: KartStats): number {
-  return stats.topSpeed * (1 + Math.min(KART.kiwifruit.max, k.kiwifruit) * KART.kiwifruit.topSpeedPer);
+  const base = stats.topSpeed * (1 + Math.min(KART.kiwifruit.max, k.kiwifruit) * KART.kiwifruit.topSpeedPer);
+  return k.flattenT > 0.45 ? base * 0.35 : k.flattenT > 0 ? base * 0.65 : base;
 }
 
 /** Advance one fixed step. */
@@ -211,6 +214,7 @@ export function stepKart(
   const spun = k.spinT > 0;
   if (spun) k.spinT -= dt;
   if (k.stallT > 0) k.stallT -= dt;
+  if (k.flattenT > 0) k.flattenT = Math.max(0, k.flattenT - dt);
   const throttle = spun || k.stallT > 0 ? 0 : input.throttle;
   const brake = spun ? 0 : input.brake;
   const steerIn = spun ? 0 : clamp(input.steer, -1, 1);

@@ -55,6 +55,7 @@ export function aiItemDecision(sim: RaceSim, items: ItemsModule, k: Kart, st: Ka
     case 'southernCross':
       return { use: straightAhead(sim, k, 50) || st.holdT > st.ai.holdMax, trail: false, aim: 0 };
     case 'sheepStampede':
+    case 'zorb':
     case 'keaRaid':
     case 'polarBlast':
     case 'mudBomb':

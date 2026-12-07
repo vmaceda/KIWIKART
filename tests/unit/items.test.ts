@@ -256,4 +256,18 @@ describe('items in the sim', () => {
     run(sim, ITEMS.no8Wire.shield + 0.1);
     expect(k.shieldT).toBe(0);
   });
+
+  it('Giant Zorb rolls forward, bounces, and flattens rivals in its path', () => {
+    const { sim, items } = setup();
+    const k = sim.player;
+    const target = sim.karts[0];
+    put(sim, target, k.dist + 22, k.st.proj.lateral);
+    items.give(k, 'zorb');
+    run(sim, SIM_DT, { ...emptyInput(), item: true });
+    run(sim, SIM_DT);
+    expect(items.zorbs.length).toBe(1);
+    run(sim, 1.0);
+    expect(target.st.flattenT).toBeGreaterThan(0.5);
+    expect(target.hits).toBe(1);
+  });
 });

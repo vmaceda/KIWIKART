@@ -162,6 +162,11 @@ export function attachRaceExtras(
           break;
         case 'bootBounce':
           break;
+        case 'zorbFlatten':
+          vis.effects.emit(vis.kartPos(e.kart), '#7dd3fc', { speed: 5, up: 3, life: 0.6, size: 0.45 });
+          if (mine || e.data === pi) ctx.audio.play('zorbFlatten');
+          if (mine) ctx.hud.say('Squashed by a Zorb!', 1.4);
+          break;
         case 'sheepCross': {
           // Only worth hearing if the player is coming up to it.
           const ahead = sim.track.delta(player.st.proj.s, e.data ?? 0) * sim.track.sp;

@@ -21,7 +21,8 @@ export type ItemId =
   | 'jetBoat'
   | 'keaRaid'
   | 'polarBlast'
-  | 'sheepStampede';
+  | 'sheepStampede'
+  | 'zorb';
 
 export const ITEM_NAMES: Record<ItemId, string> = {
   pavSplat: 'Pav Splat',
@@ -43,6 +44,7 @@ export const ITEM_NAMES: Record<ItemId, string> = {
   keaRaid: 'Kea Raid',
   polarBlast: 'Polar Blast',
   sheepStampede: 'Sheep Stampede',
+  zorb: 'Giant Zorb',
 };
 
 /** Columns: 1st, 2nd-3rd, 4th-5th, 6th-7th, 8th. */
@@ -66,6 +68,7 @@ export const ODDS: Record<ItemId, [number, number, number, number, number]> = {
   keaRaid: [0, 0, 0, 2, 4],
   polarBlast: [0, 0, 0, 1, 3],
   sheepStampede: [0, 3, 6, 8, 10],
+  zorb: [0, 6, 10, 12, 10],
 };
 
 /** Items implemented so far (Phase 4). The roller only offers these. */
@@ -89,6 +92,7 @@ export const ENABLED_ITEMS: ItemId[] = [
   'mudBomb',
   'sandflies',
   'southernCross',
+  'zorb',
 ];
 
 export const ITEMS = {
@@ -102,6 +106,7 @@ export const ITEMS = {
   jandal: { speed: 44, radius: 1.6, returnAt: 1.1, life: 2.4 },
   hokeyPokey: { duration: 4.2 },
   sheepStampede: { count: 4, speed: 46, radius: 1.6, life: 5 },
+  zorb: { speed: 54, radius: 2.6, life: 7, flattenTime: 1.1, pumpTime: 0.45 },
   roadworks: { radius: 1.7, dropBehind: 3.2 },
   dodgyBin: { radius: 1.7, dropBehind: 3.2 },
   parachute: { interval: 15, dropHeight: 24, fallSpeed: 6, radius: 2.2, life: 24 },

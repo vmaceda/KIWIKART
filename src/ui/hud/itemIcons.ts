@@ -270,6 +270,11 @@ const DRAW: Partial<Record<ItemId, (c: Ctx) => void>> = {
   mudBomb: simpleBadge('#6d4c41', 'MUD'),
   sandflies: simpleBadge('#455a64', 'FLY'),
   southernCross: simpleBadge('#fbc02d', '★'),
+  zorb: (c: Ctx) => {
+    circle(c, 48, 48, 30, '#7dd3fc', '#0284c7', 4);
+    circle(c, 48, 48, 19, 'rgba(255,255,255,0.28)', '#a3e635', 3);
+    circle(c, 36, 36, 6, '#ffffff', '#ffffff', 0);
+  },
 };
 
 /** Draw the item box. id null draws the empty frame. */

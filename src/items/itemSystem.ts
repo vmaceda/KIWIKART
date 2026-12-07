@@ -19,6 +19,7 @@ import type {
   ParachuteDrop,
   PavObj,
   StampedeObj,
+  ZorbObj,
 } from './types';
 
 export const ITEM_ORDER = Object.keys(ODDS) as ItemId[];
@@ -42,6 +43,7 @@ export class ItemsModule implements SimModule {
   readonly birds: BirdObj[] = [];
   readonly jandals: JandalObj[] = [];
   readonly stampedes: StampedeObj[] = [];
+  readonly zorbs: ZorbObj[] = [];
   readonly cones: PavObj[] = [];
   readonly parachutes: ParachuteDrop[] = [];
   readonly per: KartItemState[] = [];
@@ -117,6 +119,7 @@ export class ItemsModule implements SimModule {
     this.stepBirds(dt);
     this.stepJandals(dt);
     this.stepStampedes(dt);
+    this.stepZorbs(dt);
   }
 
   // --- Pickups ---------------------------------------------------------------------------------
@@ -309,6 +312,18 @@ export class ItemsModule implements SimModule {
         }
         break;
       }
+      case 'zorb':
+        this.zorbs.push({
+          id: this.nextId++,
+          s: tr.wrap(s + 3.2 / tr.sp),
+          lateral: k.st.proj.lateral,
+          yOffset: 0.4,
+          vy: 12,
+          owner: k.index,
+          age: 0,
+          hits: [],
+        });
+        break;
       case 'bungy':
         boost(k.st, 2.0, 2);
         break;
@@ -692,6 +707,45 @@ export class ItemsModule implements SimModule {
         this.stampedes.splice(i, 1);
         if (!this.blockedFromBehind(k, ds)) this.hit(k, sh.owner, 'sheepStampede');
         break;
+      }
+    }
+  }
+
+  private stepZorbs(dt: number): void {
+    const tr = this.sim.track;
+    const Z = ITEMS.zorb;
+    for (let i = this.zorbs.length - 1; i >= 0; i--) {
+      const z = this.zorbs[i];
+      z.age += dt;
+      z.s = tr.wrap(z.s + (Z.speed * dt) / tr.sp);
+      z.lateral *= 1 - Math.min(1, dt * 1.5);
+      z.vy -= 26 * dt;
+      z.yOffset += z.vy * dt;
+      if (z.yOffset <= 0) {
+        z.yOffset = 0;
+        z.vy = 10.5;
+      }
+      if (z.age > Z.life) {
+        this.zorbs.splice(i, 1);
+        continue;
+      }
+      if (z.yOffset > 3.2) continue;
+      for (const k of this.sim.karts) {
+        if (!this.active(k) || k.index === z.owner || z.hits.includes(k.index)) continue;
+        const { d, ds } = this.sep(k, z.s, z.lateral);
+        if (d > Z.radius) continue;
+        z.hits.push(k.index);
+        if (!this.blockedFromBehind(k, ds)) {
+          if (k.shieldT > 0) {
+            k.shieldT = 0;
+            this.sim.emit({ type: 'custom', name: 'blocked', kart: k.index });
+          } else {
+            k.st.flattenT = Z.flattenTime + Z.pumpTime;
+            k.st.boostT = 0;
+            k.hits++;
+            this.sim.emit({ type: 'custom', name: 'zorbFlatten', kart: k.index, data: z.owner });
+          }
+        }
       }
     }
   }

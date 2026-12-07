@@ -419,7 +419,9 @@ export class RaceSession {
       else if (e.name === 'draft') this.triggerCombo('SLIPSTREAM!', 100);
       else if (e.name === 'kiwi') this.triggerCombo('KIWIFRUIT!', 50);
       else if (e.name === 'itemUse') this.triggerCombo('ITEM USE!', 60);
-      else if (e.name === 'kiwiLost') this.combo.breakCombo();
+      else if (e.name === 'kiwiLost' || e.name === 'zorbFlatten') this.combo.breakCombo();
+    } else if (e.type === 'custom' && e.name === 'zorbFlatten' && e.data === pi) {
+      this.triggerCombo('ZORB SQUASH!', 180);
     }
     if (e.type === 'spin' || e.type === 'custom') this.extras?.onEvent(e);
     if (this.ctx.settings.taunts) {

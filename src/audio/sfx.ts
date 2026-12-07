@@ -86,4 +86,8 @@ export const sfx = {
       s.tone(620, 0.12, { type: 'square', gain: 0.1, at: s.now + 0.12 });
     }
   },
+  zorbFlatten: () => {
+    s.tone(260, 0.25, { type: 'sawtooth', gain: 0.16, slide: 0.35 });
+    s.tone(320, 0.35, { type: 'triangle', gain: 0.14, slide: 2.2, at: s.now + 0.95 });
+  },
 };
