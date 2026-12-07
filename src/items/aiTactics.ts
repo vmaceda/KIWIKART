@@ -56,14 +56,19 @@ export function aiItemDecision(sim: RaceSim, items: ItemsModule, k: Kart, st: Ka
       return { use: straightAhead(sim, k, 50) || st.holdT > st.ai.holdMax, trail: false, aim: 0 };
     case 'sheepStampede':
     case 'zorb':
+    case 'cyclone':
     case 'keaRaid':
     case 'polarBlast':
     case 'mudBomb':
     case 'sandflies':
       return { use: k.place > 1 || st.holdT > st.ai.holdMax * 1.4, trail: false, aim: 0 };
     case 'no8Wire':
+    case 'mirrorBounce':
       return { use: threatened || st.holdT > st.ai.holdMax * 0.5, trail: false, aim: 0 };
+    case 'kiwiMagnet':
+      return { use: true, trail: false, aim: 0 };
     case 'kereru':
+    case 'warpSwap':
       return { use: k.place > 1 || st.holdT > st.ai.holdMax * 2, trail: false, aim: 0 };
     case 'pavSplat':
     case 'roadworks':

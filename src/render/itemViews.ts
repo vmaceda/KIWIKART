@@ -149,7 +149,10 @@ export class ItemViews {
   private jandals: Pool;
   private stampedes: Pool;
   private zorbs: THREE.Group[] = [];
+  private cyclones: THREE.Mesh[] = [];
   private shields: THREE.Mesh[] = [];
+  private reflectors: THREE.Mesh[] = [];
+  private magnets: THREE.Mesh[] = [];
   private t = 0;
 
   constructor(
@@ -206,6 +209,39 @@ export class ItemViews {
       g.visible = false;
       this.zorbs.push(g);
       this.group.add(g);
+    }
+    const reflectMat = new THREE.MeshBasicMaterial({
+      color: 0xffd54f,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.8,
+    });
+    const reflectGeo = new THREE.OctahedronGeometry(1.75, 1);
+    const magnetMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.75 });
+    const magnetGeo = new THREE.TorusGeometry(1.45, 0.08, 6, 20);
+    for (let i = 0; i < sim.karts.length; i++) {
+      const r = new THREE.Mesh(reflectGeo, reflectMat);
+      r.visible = false;
+      this.reflectors.push(r);
+      const mg = new THREE.Mesh(magnetGeo, magnetMat);
+      mg.rotation.x = Math.PI / 2;
+      mg.visible = false;
+      this.magnets.push(mg);
+      this.group.add(r, mg);
+    }
+    const cycMat = new THREE.MeshToonMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      transparent: true,
+      opacity: 0.65,
+    });
+    const cycGeo = new THREE.ConeGeometry(2.1, 4.4, 12, 1, true);
+    cycGeo.rotateX(Math.PI);
+    for (let i = 0; i < 6; i++) {
+      const cyc = new THREE.Mesh(cycGeo, cycMat);
+      cyc.visible = false;
+      this.cyclones.push(cyc);
+      this.group.add(cyc);
     }
   }
 
@@ -365,6 +401,33 @@ export class ItemViews {
         g.children[0].rotation.x = z.age * 10;
         g.children[1].rotation.x = z.age * 10;
         g.children[1].rotation.z = z.age * 5;
+      }
+    }
+    this.sim.karts.forEach((_, i) => {
+      const r = this.reflectors[i];
+      const rt = this.items.reflectT[i] ?? 0;
+      r.visible = rt > 0 && (rt > 2 || Math.floor(rt * 8) % 2 === 0);
+      if (r.visible) {
+        r.position.copy(kartPos(i)).addScaledVector(UP, 0.75);
+        r.rotation.y = -this.t * 2.5;
+        r.rotation.x = this.t * 1.2;
+      }
+      const mg = this.magnets[i];
+      const mt = this.items.magnetT[i] ?? 0;
+      mg.visible = mt > 0;
+      if (mg.visible) {
+        mg.position.copy(kartPos(i)).addScaledVector(UP, 0.35);
+        mg.rotation.z = this.t * 4;
+      }
+    });
+    for (let i = 0; i < this.cyclones.length; i++) {
+      const cyc = this.cyclones[i];
+      const c = this.items.cyclones[i];
+      cyc.visible = !!c;
+      if (c) {
+        const p = tr.pointAt(c.s, c.lateral);
+        cyc.position.set(p.x, p.y + 2.2, p.z);
+        cyc.rotation.y = this.t * 14;
       }
     }
   }

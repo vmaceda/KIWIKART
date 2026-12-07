@@ -270,4 +270,35 @@ describe('items in the sim', () => {
     expect(target.st.flattenT).toBeGreaterThan(0.5);
     expect(target.hits).toBe(1);
   });
+
+  it('Mirror Bounce reflects an incoming hit back onto the attacker', () => {
+    const { sim, items } = setup();
+    const k = sim.player;
+    const attacker = sim.karts[0];
+    items.give(k, 'mirrorBounce');
+    items.fire(k, 0);
+    expect(items.reflectT[k.index]).toBe(ITEMS.mirrorBounce.duration);
+    expect(items.hit(k, attacker.index, 'gumboot')).toBe(false);
+    expect(k.st.spinT).toBe(0);
+    expect(attacker.st.spinT).toBeGreaterThan(0);
+    expect(items.reflectT[k.index]).toBe(0);
+  });
+
+  it('Cyclone, Kiwi Magnet, and Warp Swap execute cleanly', () => {
+    const { sim, items } = setup();
+    const k = sim.player;
+    const ahead = sim.karts[0];
+    put(sim, ahead, k.dist + 40, k.st.proj.lateral);
+    items.give(k, 'warpSwap');
+    items.fire(k, 0);
+    expect(k.dist).toBeGreaterThan(ahead.dist);
+
+    items.give(k, 'kiwiMagnet');
+    items.fire(k, 0);
+    expect(items.magnetT[k.index]).toBe(ITEMS.kiwiMagnet.duration);
+
+    items.give(k, 'cyclone');
+    items.fire(k, 0);
+    expect(items.cyclones.length).toBe(1);
+  });
 });

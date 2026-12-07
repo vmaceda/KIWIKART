@@ -6,13 +6,14 @@
 import { ITEMS, ODDS, pickItem, type ItemId } from '../config/items';
 import { KART } from '../config/kart';
 import { Rng } from '../core/rng';
-import { boost } from '../physics/kartController';
+import { boost, placeKart } from '../physics/kartController';
 import type { Kart, RaceSim, SimModule } from '../race/raceSim';
 import { aiItemDecision } from './aiTactics';
 import type {
   BirdObj,
   Bin,
   BootObj,
+  CycloneObj,
   JandalObj,
   KartItemState,
   KiwiPickup,
@@ -44,9 +45,12 @@ export class ItemsModule implements SimModule {
   readonly jandals: JandalObj[] = [];
   readonly stampedes: StampedeObj[] = [];
   readonly zorbs: ZorbObj[] = [];
+  readonly cyclones: CycloneObj[] = [];
   readonly cones: PavObj[] = [];
   readonly parachutes: ParachuteDrop[] = [];
   readonly per: KartItemState[] = [];
+  readonly reflectT: number[] = [];
+  readonly magnetT: number[] = [];
   /** Counts of items used, by id (telemetry for tests and tuning). */
   readonly used: Partial<Record<ItemId, number>> = {};
   private rng: Rng;
@@ -75,6 +79,8 @@ export class ItemsModule implements SimModule {
     }
     for (let i = 0; i < sim.karts.length; i++) {
       this.rushT.push(0);
+      this.reflectT.push(0);
+      this.magnetT.push(0);
       this.per.push({
         pending: null,
         trailing: false,
@@ -100,6 +106,19 @@ export class ItemsModule implements SimModule {
     if (sim.phase !== 'racing') return;
     for (const k of sim.karts) {
       if (k.shieldT > 0) k.shieldT = Math.max(0, k.shieldT - dt);
+      if (this.reflectT[k.index] > 0) this.reflectT[k.index] = Math.max(0, this.reflectT[k.index] - dt);
+      if (this.magnetT[k.index] > 0) {
+        this.magnetT[k.index] = Math.max(0, this.magnetT[k.index] - dt);
+        for (const p of this.kiwis) {
+          if (p.respawnT > 0 || (p.dropper === k.index && p.noPickT > 0)) continue;
+          const { d } = this.sep(k, p.s, p.lateral);
+          if (d < ITEMS.kiwiMagnet.range && d > 0.5) {
+            const ds = this.sim.track.delta(p.s, k.st.proj.s);
+            p.s = this.sim.track.wrap(p.s + ds * Math.min(1, dt * 6));
+            p.lateral += (k.st.proj.lateral - p.lateral) * Math.min(1, dt * 6);
+          }
+        }
+      }
       if (this.rushT[k.index] > 0) {
         this.rushT[k.index] = Math.max(0, this.rushT[k.index] - dt);
         for (const o of sim.karts) {
@@ -120,6 +139,7 @@ export class ItemsModule implements SimModule {
     this.stepJandals(dt);
     this.stepStampedes(dt);
     this.stepZorbs(dt);
+    this.stepCyclones(dt);
   }
 
   // --- Pickups ---------------------------------------------------------------------------------
@@ -318,12 +338,54 @@ export class ItemsModule implements SimModule {
           s: tr.wrap(s + 3.2 / tr.sp),
           lateral: k.st.proj.lateral,
           yOffset: 0.4,
-          vy: 12,
+          vy: 10,
           owner: k.index,
           age: 0,
           hits: [],
         });
         break;
+      case 'mirrorBounce':
+        this.reflectT[k.index] = ITEMS.mirrorBounce.duration;
+        break;
+      case 'kiwiMagnet':
+        this.magnetT[k.index] = ITEMS.kiwiMagnet.duration;
+        break;
+      case 'cyclone':
+        this.cyclones.push({
+          id: this.nextId++,
+          s: tr.wrap(s + 3 / tr.sp),
+          lateral: k.st.proj.lateral,
+          owner: k.index,
+          age: 0,
+        });
+        break;
+      case 'warpSwap': {
+        const target = this.targetAhead(k);
+        if (target && this.active(target) && target.lap === k.lap) {
+          const ks = k.st.proj.s;
+          const kl = k.st.proj.lateral;
+          const kd = k.dist;
+          const kcp = k.nextCp;
+          const ts = target.st.proj.s;
+          const tl = target.st.proj.lateral;
+          const td = target.dist;
+          const tcp = target.nextCp;
+          placeKart(k.st, tr, ts, tl);
+          placeKart(target.st, tr, ks, kl);
+          k.dist = td;
+          k.nextCp = tcp;
+          k.prevS = k.st.proj.s;
+          target.dist = kd;
+          target.nextCp = kcp;
+          target.prevS = target.st.proj.s;
+          boost(k.st, 0.9, 2);
+          this.sim.emit({ type: 'custom', name: 'warpSwap', kart: k.index, data: target.index });
+        } else {
+          boost(k.st, 1.4, 2);
+          this.sim.emit({ type: 'custom', name: 'warpSwap', kart: k.index, data: k.index });
+        }
+        break;
+      }
       case 'bungy':
         boost(k.st, 2.0, 2);
         break;
@@ -470,6 +532,16 @@ export class ItemsModule implements SimModule {
 
   /** Apply an item hit: spin-out, lose kiwifruit (scattered), drop a held item. */
   hit(k: Kart, by: number, cause: string): boolean {
+    if (this.reflectT[k.index] > 0 && cause !== 'reflected') {
+      this.reflectT[k.index] = 0;
+      const attacker =
+        by >= 0 && by !== k.index && this.active(this.sim.karts[by])
+          ? this.sim.karts[by]
+          : this.sim.karts.find((o) => o !== k && this.active(o)) ?? null;
+      this.sim.emit({ type: 'custom', name: 'reflected', kart: k.index, data: attacker?.index ?? -1 });
+      if (attacker) this.hit(attacker, k.index, 'reflected');
+      return false;
+    }
     if (!this.sim.spinOut(k, by, cause)) return false;
     const lose = Math.min(KART.kiwifruit.lostOnHit, k.st.kiwifruit);
     k.st.kiwifruit -= lose;
@@ -736,7 +808,20 @@ export class ItemsModule implements SimModule {
         if (d > Z.radius) continue;
         z.hits.push(k.index);
         if (!this.blockedFromBehind(k, ds)) {
-          if (k.shieldT > 0) {
+          if (this.reflectT[k.index] > 0) {
+            this.reflectT[k.index] = 0;
+            const attacker =
+              z.owner >= 0 && z.owner !== k.index && this.active(this.sim.karts[z.owner])
+                ? this.sim.karts[z.owner]
+                : null;
+            this.sim.emit({ type: 'custom', name: 'reflected', kart: k.index, data: attacker?.index ?? -1 });
+            if (attacker) {
+              attacker.st.flattenT = Z.flattenTime + Z.pumpTime;
+              attacker.st.boostT = 0;
+              attacker.hits++;
+              this.sim.emit({ type: 'custom', name: 'zorbFlatten', kart: attacker.index, data: k.index });
+            }
+          } else if (k.shieldT > 0) {
             k.shieldT = 0;
             this.sim.emit({ type: 'custom', name: 'blocked', kart: k.index });
           } else {
@@ -746,6 +831,29 @@ export class ItemsModule implements SimModule {
             this.sim.emit({ type: 'custom', name: 'zorbFlatten', kart: k.index, data: z.owner });
           }
         }
+      }
+    }
+  }
+
+  private stepCyclones(dt: number): void {
+    const tr = this.sim.track;
+    const C = ITEMS.cyclone;
+    for (let i = this.cyclones.length - 1; i >= 0; i--) {
+      const c = this.cyclones[i];
+      c.age += dt;
+      c.s = tr.wrap(c.s + (C.speed * dt) / tr.sp);
+      c.lateral = Math.sin(c.age * 4) * 3.5;
+      if (c.age > C.life) {
+        this.cyclones.splice(i, 1);
+        continue;
+      }
+      for (const k of this.sim.karts) {
+        if (!this.active(k) || k.index === c.owner) continue;
+        const { d, ds } = this.sep(k, c.s, c.lateral);
+        if (d > C.radius) continue;
+        this.cyclones.splice(i, 1);
+        if (!this.blockedFromBehind(k, ds)) this.hit(k, c.owner, 'cyclone');
+        break;
       }
     }
   }

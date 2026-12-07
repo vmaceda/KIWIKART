@@ -167,6 +167,16 @@ export function attachRaceExtras(
           if (mine || e.data === pi) ctx.audio.play('zorbFlatten');
           if (mine) ctx.hud.say('Squashed by a Zorb!', 1.4);
           break;
+        case 'reflected':
+          vis.effects.emit(vis.kartPos(e.kart), '#f472b6', { speed: 6, up: 3, life: 0.6, size: 0.45 });
+          if (mine || e.data === pi) ctx.audio.play('reflect');
+          if (mine) ctx.hud.say('Bounced Back!', 1.3);
+          break;
+        case 'warpSwap':
+          vis.effects.emit(vis.kartPos(e.kart), '#a78bfa', { speed: 6, up: 4, life: 0.6, size: 0.45 });
+          if (mine || e.data === pi) ctx.audio.play('warp');
+          if (mine) ctx.hud.say('Warp Swap!', 1.3);
+          break;
         case 'sheepCross': {
           // Only worth hearing if the player is coming up to it.
           const ahead = sim.track.delta(player.st.proj.s, e.data ?? 0) * sim.track.sp;

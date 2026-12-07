@@ -275,6 +275,10 @@ const DRAW: Partial<Record<ItemId, (c: Ctx) => void>> = {
     circle(c, 48, 48, 19, 'rgba(255,255,255,0.28)', '#a3e635', 3);
     circle(c, 36, 36, 6, '#ffffff', '#ffffff', 0);
   },
+  mirrorBounce: simpleBadge('#ec4899', '⇄'),
+  kiwiMagnet: simpleBadge('#eab308', 'MAG'),
+  cyclone: simpleBadge('#0ea5e9', 'CYC'),
+  warpSwap: simpleBadge('#8b5cf6', 'WRP'),
 };
 
 /** Draw the item box. id null draws the empty frame. */

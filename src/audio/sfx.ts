@@ -90,4 +90,11 @@ export const sfx = {
     s.tone(260, 0.25, { type: 'sawtooth', gain: 0.16, slide: 0.35 });
     s.tone(320, 0.35, { type: 'triangle', gain: 0.14, slide: 2.2, at: s.now + 0.95 });
   },
+  reflect: () => {
+    s.tone(660, 0.12, { type: 'triangle', gain: 0.14, slide: 1.6 });
+    s.tone(990, 0.16, { type: 'triangle', gain: 0.14, slide: 1.4, at: s.now + 0.08 });
+  },
+  warp: () => {
+    s.tone(440, 0.25, { type: 'sine', gain: 0.15, slide: 2.4 });
+  },
 };

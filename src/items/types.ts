@@ -79,6 +79,14 @@ export interface ZorbObj {
   hits: number[];
 }
 
+export interface CycloneObj {
+  id: number;
+  s: number;
+  lateral: number;
+  owner: number;
+  age: number;
+}
+
 export interface ParachuteDrop {
   id: number;
   s: number;
