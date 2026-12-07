@@ -116,8 +116,12 @@ export class App {
     this.touch.autoAccelerate = s.autoAccelerate;
     document.documentElement.classList.toggle('reduced-motion', s.reducedMotion);
     document.documentElement.dataset.orientation = s.orientation;
-    const ori = screen.orientation as { lock?: (mode: string) => Promise<void> } | undefined;
-    void ori?.lock?.(s.orientation)?.catch(() => {});
+    try {
+      const ori = screen.orientation as { lock?: (mode: string) => Promise<void> } | undefined;
+      void ori?.lock?.(s.orientation)?.catch(() => {});
+    } catch {
+      /* orientation lock unsupported */
+    }
     this.gfx.resize();
   }
 

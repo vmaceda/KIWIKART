@@ -113,8 +113,8 @@ export class Menus {
     const label = h('div', { class: 'build-label', role: 'button', tabindex: '0' }, `build ${BUILD}`);
     onTap(label, () => this.a.toggleDebug());
     const rank = racerRank(this.save);
-    const doneCount = this.save.missionsDone.length;
-    const sCount = Object.values(this.save.biomeSRanks).filter(Boolean).length;
+    const doneCount = (this.save.missionsDone ?? []).length;
+    const sCount = Object.values(this.save.biomeSRanks ?? {}).filter(Boolean).length;
     const comboStr = this.save.bestComboEver > 0 ? ` · Best x${this.save.bestComboEver}` : '';
     this.screen(
       'title',
@@ -418,7 +418,7 @@ export class Menus {
     ) => {
       const row = h('div', { class: 'row wrap' });
       for (const item of items) {
-        const owned = item.cost === 0 || this.save.unlockedCosmetics.includes(item.id);
+        const owned = item.cost === 0 || (this.save.unlockedCosmetics ?? []).includes(item.id);
         const active = equipped === item.id;
         const label = active ? `✓ ${item.name}` : owned ? item.name : `${item.name} (${item.cost} 🥝)`;
         const btn = button(

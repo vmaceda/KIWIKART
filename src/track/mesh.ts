@@ -11,6 +11,7 @@ import { TrackSpace } from '../physics/trackSpace';
 import { MeshKit } from '../render/meshKit';
 import { sceneryVC, toonVC } from '../render/toonMaterials';
 import type { TrackData } from './types';
+import { buildSpecialTunnel } from './tunnels';
 import { buildFarmScenery } from '../biomes/farm/scenery';
 
 class Builder {
@@ -217,6 +218,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       );
     }
   }
+  const tunnelUpdaters: ((dt: number) => void)[] = [];
   // Start gantry: two posts and a red banner with a fern-green stripe.
   {
     const i = 0;
@@ -312,28 +314,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       );
     }
     if (f.type === 'tunnel') {
-      for (let k = 0; k <= f.len; k += 4) {
-        const i = ts.wrap(f.s + k);
-        const h = ts.headingAt(i);
-        const span = t.wL[i] + t.wR[i] + 3.2;
-        const midLat = (t.wL[i] - t.wR[i]) / 2;
-        const c = P(i, midLat);
-        const leftP = P(i, t.wL[i] + 1.2);
-        const rightP = P(i, -t.wR[i] - 1.2);
-        // Timber/rock side pillars & hillside arch roof
-        supports.box(1.8, 6.2, 4.2, '#5d534a', [leftP.x, leftP.y + 3.0, leftP.z], [0, h, 0]);
-        supports.box(1.8, 6.2, 4.2, '#5d534a', [rightP.x, rightP.y + 3.0, rightP.z], [0, h, 0]);
-        supports.box(span + 2.4, 1.6, 4.2, '#4e5d42', [c.x, c.y + 6.4, c.z], [0, h, 0]);
-        supports.box(span - 0.6, 0.35, 0.5, '#795548', [c.x, c.y + 5.5, c.z], [0, h, 0]);
-        if (k % 8 === 0) {
-          // Warm overhead tunnel light & road edge reflectors
-          supports.box(2.2, 0.22, 0.8, '#ffe082', [c.x, c.y + 5.25, c.z], [0, h, 0]);
-          const rl = P(i, t.wL[i] - 0.3, 0.25);
-          const rr = P(i, -t.wR[i] + 0.3, 0.25);
-          supports.box(0.25, 0.35, 0.25, '#ffd54f', [rl.x, rl.y, rl.z], [0, h, 0]);
-          supports.box(0.25, 0.35, 0.25, '#ffd54f', [rr.x, rr.y, rr.z], [0, h, 0]);
-        }
-      }
+      buildSpecialTunnel(f, t, ts, P, supports, group, tunnelUpdaters);
     }
     if (f.type === 'medianSplit') {
       const medHalf = f.data[0] ?? 1.6;
@@ -503,6 +484,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
     terrainHeight: terrain.height,
     update(dt: number) {
       for (const s of spinners) s.hub.rotation.z += s.speed * dt;
+      for (const u of tunnelUpdaters) u(dt);
     },
     dispose() {
       group.traverse((o) => {
