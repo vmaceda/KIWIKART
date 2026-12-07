@@ -8,7 +8,7 @@ export type CharacterId =
   | 'flick'
   | 'kora'
   | 'stomper'
-  | 'hunta'
+  | 'boly'
   | 'tua'
   | 'boomer'
   | 'fleecy'
@@ -84,9 +84,9 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     colour: '#3949ab',
     unlock: false,
   },
-  hunta: {
-    id: 'hunta',
-    name: 'Hunta',
+  boly: {
+    id: 'boly',
+    name: 'Boly',
     animal: 'Huntaway sheepdog',
     weight: 'medium',
     stats: { spd: 4, acc: 3, hdl: 2, wt: 3, off: 3 },
@@ -169,7 +169,7 @@ export const STARTERS: CharacterId[] = [
   'flick',
   'kora',
   'stomper',
-  'hunta',
+  'boly',
   'tua',
   'boomer',
 ];

@@ -256,6 +256,16 @@ export function stepKart(
     k.vy = D.hopVelocity;
     k.grounded = false;
   }
+  // Forgiving drift latch: if Drift is held right after hopping and player steers, enter drift.
+  if (!k.drift.active && input.drift && !k.grounded && k.airTime < 0.25 && !spun) {
+    if (Math.abs(steerIn) > D.minSteer && k.speed > D.minSpeed) {
+      k.drift.active = true;
+      k.drift.dir = Math.sign(steerIn);
+      k.drift.charge = 0;
+      k.drift.tier = 0;
+      ev.driftStart = true;
+    }
+  }
   // Air trick: drift pressed just after leaving a lip.
   if (driftPressed && !k.grounded && k.trickWindow > 0) {
     k.trickArmed = true;
@@ -274,7 +284,8 @@ export function stepKart(
       k.drift.charge = 0;
       k.drift.tier = 0;
     } else if (k.grounded) {
-      k.drift.charge += dt;
+      const steerRel = clamp(k.steer * k.drift.dir, -1, 1);
+      k.drift.charge += dt * (1 + D.inwardChargeBonus * Math.max(0, steerRel));
       const nextTier = D.tiers.findIndex((t) => k.drift.charge < t.charge);
       const tier = nextTier < 0 ? D.tiers.length : nextTier;
       if (tier > k.drift.tier) {

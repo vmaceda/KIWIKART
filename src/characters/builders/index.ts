@@ -3,7 +3,7 @@ import type { CharacterParts } from './common';
 import { buildBoomer } from './boomer';
 import { buildFleecy } from './fleecy';
 import { buildFlick } from './flick';
-import { buildHunta } from './hunta';
+import { buildBoly } from './boly';
 import { buildKiri } from './kiri';
 import { buildKora } from './kora';
 import { buildMo } from './mo';
@@ -19,7 +19,7 @@ export const BUILDERS: Partial<Record<CharacterId, () => CharacterParts>> = {
   flick: buildFlick,
   kora: buildKora,
   stomper: buildStomper,
-  hunta: buildHunta,
+  boly: buildBoly,
   tua: buildTua,
   boomer: buildBoomer,
   fleecy: buildFleecy,

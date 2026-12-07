@@ -12,7 +12,7 @@ import {
 import type { RaceEvent } from '../../src/race/raceSim';
 
 const MOMENTS: TauntMoment[] = ['start', 'overtake', 'hit', 'boost', 'win', 'ouch'];
-const ROSTER: CharacterId[] = ['kiri', 'rascal', 'flick', 'kora', 'stomper', 'hunta', 'tua', 'boomer'];
+const ROSTER: CharacterId[] = ['kiri', 'rascal', 'flick', 'kora', 'stomper', 'boly', 'tua', 'boomer'];
 
 /** A tiny fake race: kart i drives ROSTER[i], places are editable, time is set by the test. */
 function fakeRace(): TauntView & { places: number[]; t: number } {

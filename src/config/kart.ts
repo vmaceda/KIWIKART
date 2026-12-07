@@ -13,32 +13,33 @@ export const KART = {
   coastDecel: 3.2,
   /** Steering. */
   steer: {
-    rampRate: 3.6, // digital input: steer units per second toward target
-    returnRate: 7.5, // digital input: back to centre
-    analogSmoothing: 18, // analog input: exponential smoothing rate
-    lowSpeedYaw: 2.3, // rad/s at full lock when slow
-    lateralAccel: 15, // m/s^2: caps yaw rate at speed (radius = v^2 / a)
+    rampRate: 5.2, // digital input: steer units per second toward target
+    returnRate: 10.5, // digital input: back to centre
+    analogSmoothing: 20, // analog input: exponential smoothing rate
+    lowSpeedYaw: 2.5, // rad/s at full lock when slow
+    lateralAccel: 18, // m/s^2: caps yaw rate at speed (radius = v^2 / a)
     handlingStatStep: 0.06, // share of lateralAccel per handling point away from 3
     /** At top speed a digital full lock is scaled by this (speed-sensitive lock). */
-    digitalLockAtTop: 0.72,
+    digitalLockAtTop: 0.82,
     reverseFactor: 0.6,
   },
   /** How fast the travel direction follows the nose (grip). Lower = more slide. */
-  gripRate: 9,
+  gripRate: 12,
   drift: {
-    minSpeed: 10,
-    minSteer: 0.25,
+    minSpeed: 8.5,
+    minSteer: 0.15,
     hopVelocity: 3.2,
-    lateralAccel: 22, // tighter arc than normal grip
-    baseShare: 0.62, // share of max drift yaw with neutral steering
-    steerShare: 0.38, // +/- with inward/outward steering
-    speedFactor: 0.985, // top speed share while drifting
-    bodySlip: 0.42, // visual yaw offset of the body (rad)
+    lateralAccel: 26, // tighter arc than normal grip
+    baseShare: 0.5, // share of max drift yaw with neutral steering
+    steerShare: 0.5, // +/- with inward/outward steering (0..1 full range)
+    inwardChargeBonus: 0.5, // extra charge speed when carving inward
+    speedFactor: 0.99, // top speed share while drifting
+    bodySlip: 0.44, // visual yaw offset of the body (rad)
     /** Mini-turbo tiers: charge seconds and resulting boost seconds. */
     tiers: [
-      { name: 'fern', charge: 0.8, boost: 0.5 },
-      { name: 'kowhai', charge: 1.6, boost: 0.9 },
-      { name: 'pohutukawa', charge: 2.6, boost: 1.4 },
+      { name: 'fern', charge: 0.55, boost: 0.55 },
+      { name: 'kowhai', charge: 1.15, boost: 0.95 },
+      { name: 'pohutukawa', charge: 1.95, boost: 1.45 },
     ],
   },
   boost: {

@@ -103,6 +103,7 @@ export function migrate(raw: Record<string, unknown>): SaveData {
     d.version = v;
   }
   const base = structuredClone(DEFAULT_SAVE);
+  if (d.lastDriver === 'hunta') d = { ...d, lastDriver: 'boly' };
   return {
     ...base,
     ...(d as Partial<SaveData>),

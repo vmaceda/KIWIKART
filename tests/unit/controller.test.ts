@@ -84,12 +84,24 @@ describe('arcade kart controller', () => {
       k.z = ts.pointAt(start - 40, 0).z;
     }
     expect(tiers.map((x) => x.tier)).toEqual([1, 2, 3]);
-    expect(tiers[0].t).toBeCloseTo(0.8, 1);
-    expect(tiers[1].t).toBeCloseTo(1.6, 1);
-    expect(tiers[2].t).toBeCloseTo(2.6, 1);
+    expect(tiers[0].t).toBeLessThan(0.6);
+    expect(tiers[1].t).toBeLessThan(1.2);
+    expect(tiers[2].t).toBeLessThan(2.0);
     const ev = stepKart(k, { ...emptyInput(), throttle: 1 }, stats, ts, SIM_DT);
     expect(ev.turbo).toBe(3);
     expect(k.boostT).toBeGreaterThan(KART.drift.tiers[2].boost - 0.05);
+  });
+
+  it('latches drift mid-hop when player presses drift just before steering', () => {
+    const stats = makeStats(30, 'medium', { spd: 3, acc: 3, hdl: 3, wt: 3, off: 3 });
+    const k = makeKartState(ts, start - 40, 0);
+    k.speed = 25;
+    k.velHeading = k.heading;
+    stepKart(k, { ...emptyInput(), throttle: 1, drift: true }, stats, ts, SIM_DT);
+    expect(k.drift.active).toBe(false);
+    const ev = stepKart(k, { ...emptyInput(), throttle: 1, steer: 1, drift: true }, stats, ts, SIM_DT);
+    expect(k.drift.active).toBe(true);
+    expect(ev.driftStart).toBe(true);
   });
 
   it('glancing wall contact slides with a small speed loss', () => {

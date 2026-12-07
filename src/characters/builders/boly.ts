@@ -1,7 +1,7 @@
-/** Hunta the huntaway sheepdog: black and tan, farm bandana, sky-blue racing helmet, goggles & wagging ears. */
+/** Boly the huntaway sheepdog: black and tan, farm bandana, sky-blue racing helmet, goggles & wagging ears. */
 import { arms, cheeks, eyes, helmetAndGoggles, MeshKit, type CharacterParts } from './common';
 
-export function buildHunta(): CharacterParts {
+export function buildBoly(): CharacterParts {
   const body = new MeshKit();
   const head = new MeshKit();
   const extra = new MeshKit();

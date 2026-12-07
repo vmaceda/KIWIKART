@@ -164,7 +164,7 @@ export class RaceAudio {
       p.place < this.lastPlace &&
       p.place > 0 &&
       sim.phase === 'racing' &&
-      CHARACTERS[p.character].id === 'hunta'
+      CHARACTERS[p.character].id === 'boly'
     )
       sfx.bark();
     this.lastPlace = p.place;

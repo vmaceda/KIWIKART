@@ -191,36 +191,36 @@ export const TAUNTS: Record<CharacterId, readonly TauntLine[]> = {
       seconds: 1.91,
     },
   ],
-  hunta: [
+  boly: [
     {
       moment: 'start',
       text: "Woof! Let's round 'em up!",
-      file: 'audio/taunts/hunta/hunta_01_start.mp3',
+      file: 'audio/taunts/boly/boly_01_start.mp3',
       seconds: 1.46,
     },
     {
       moment: 'overtake',
       text: 'Get in behind!',
-      file: 'audio/taunts/hunta/hunta_02_overtake.mp3',
+      file: 'audio/taunts/boly/boly_02_overtake.mp3',
       seconds: 1.15,
     },
-    { moment: 'hit', text: 'Herded ya!', file: 'audio/taunts/hunta/hunta_03_hit.mp3', seconds: 1.44 },
+    { moment: 'hit', text: 'Herded ya!', file: 'audio/taunts/boly/boly_03_hit.mp3', seconds: 1.44 },
     {
       moment: 'boost',
       text: 'Zoomies! ZOOMIES!',
-      file: 'audio/taunts/hunta/hunta_04_boost.mp3',
+      file: 'audio/taunts/boly/boly_04_boost.mp3',
       seconds: 1.25,
     },
     {
       moment: 'win',
       text: "Who's a good racer? ME!",
-      file: 'audio/taunts/hunta/hunta_05_win.mp3',
+      file: 'audio/taunts/boly/boly_05_win.mp3',
       seconds: 1.57,
     },
     {
       moment: 'ouch',
       text: 'Awww, not the ears!',
-      file: 'audio/taunts/hunta/hunta_06_ouch.mp3',
+      file: 'audio/taunts/boly/boly_06_ouch.mp3',
       seconds: 1.44,
     },
   ],
