@@ -33,8 +33,8 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 2200);
-  const hemi = new THREE.HemisphereLight(0xcfe9ff, 0x5b7a3a, 1.4);
-  const sun = new THREE.DirectionalLight(0xfff4dc, 2.35);
+  const hemi = new THREE.HemisphereLight(0xd6eeff, 0x688542, 1.42);
+  const sun = new THREE.DirectionalLight(0xfff2d2, 2.28);
   sun.position.set(120, 220, 80);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -112,11 +112,11 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
   });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.45, 0.85);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.58, 0.82);
   composer.addPass(bloom);
   composer.addPass(
     new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, saturation: { value: 1.32 }, contrast: { value: 1.07 } },
+      uniforms: { tDiffuse: { value: null }, saturation: { value: 1.24 }, contrast: { value: 1.03 } },
       vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
         uniform sampler2D tDiffuse;

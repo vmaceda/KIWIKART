@@ -219,7 +219,7 @@ export function placeExcitementFeatures(
       added++;
     } else if (kind === 'medianSplit') {
       const len = rng.int(68, 92);
-      const s = findSpan(d, rng, occ, len, 1 / 120, false);
+      const s = findSpan(d, rng, occ, len, 1 / 180, false);
       if (s < 0) continue;
       occ.take(s + Math.floor(len / 2), Math.floor(len / 2) + 8);
       // Widen the road smoothly so both lanes around the central island are roomy.
@@ -250,7 +250,7 @@ export function placeExcitementFeatures(
       added++;
     } else if (kind === 'forkSplit') {
       const len = rng.int(88, 116);
-      const s = findSpan(d, rng, occ, len, 1 / 110, false);
+      const s = findSpan(d, rng, occ, len, 1 / 220, false);
       if (s < 0) continue;
       const branch = buildBranchPath(d, s, s + len, rng.range(14, 18));
       if (!branch) continue;

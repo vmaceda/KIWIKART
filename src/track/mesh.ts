@@ -355,15 +355,27 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
     }
     if (f.type === 'medianSplit') {
       const medHalf = f.data[0] ?? 1.6;
-      for (let k = 2; k <= f.len - 2; k += 4) {
+      const medRb = new Builder();
+      for (let k = 1; k < f.len - 1; k++) {
         const i = ts.wrap(f.s + k);
-        const h = ts.headingAt(i);
-        const taper = Math.min(1, k / 6, (f.len - k) / 6);
-        const c = P(i, 0);
-        supports.box(medHalf * 2 * taper, 0.45, 4.1, pal.verge, [c.x, c.y + 0.22, c.z], [0, h, 0]);
-        supports.cyl(0.12, 0.14, 1.0, '#795548', [c.x, c.y + 0.7, c.z]);
-        supports.box(0.15, 0.12, 4.1, '#a1887f', [c.x, c.y + 1.0, c.z], [0, h, 0]);
+        const j = ts.wrap(f.s + k + 1);
+        const t0 = Math.min(1, k / 6, (f.len - k) / 6);
+        const t1 = Math.min(1, (k + 1) / 6, (f.len - k - 1) / 6);
+        const w0 = medHalf * t0;
+        const w1 = medHalf * t1;
+        const kCol = Math.floor(k / 3) % 2 === 0 ? kerbA : kerbB;
+        medRb.quad(P(i, -w0 - 0.32, 0.03), P(j, -w1 - 0.32, 0.03), P(i, -w0, 0.42), P(j, -w1, 0.42), kCol);
+        medRb.quad(P(i, -w0, 0.42), P(j, -w1, 0.42), P(i, w0, 0.42), P(j, w1, 0.42), verge);
+        medRb.quad(P(i, w0, 0.42), P(j, w1, 0.42), P(i, w0 + 0.32, 0.03), P(j, w1 + 0.32, 0.03), kCol);
       }
+      group.add(new THREE.Mesh(medRb.build(), sceneryVC()));
+      // Split-direction chevron sign at the island nose
+      const noseI = ts.wrap(f.s + 3);
+      const noseH = ts.headingAt(noseI);
+      const noseP = P(noseI, 0, 0.42);
+      supports.cyl(0.11, 0.13, 1.3, '#5d4037', [noseP.x, noseP.y + 0.65, noseP.z]);
+      supports.box(1.5, 0.65, 0.14, '#ffb300', [noseP.x, noseP.y + 1.35, noseP.z], [0, noseH, 0]);
+      supports.box(0.55, 0.42, 0.18, '#263238', [noseP.x, noseP.y + 1.35, noseP.z], [0, noseH, 0]);
     }
   }
 
@@ -489,9 +501,23 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
       for (let i = 0; i < br.n - 1; i++) {
         const j = i + 1;
         const rCol = i % 24 < 12 ? road : road2;
-        brBuilder.quad(PB(i, -br.bR[i], 0.02), PB(j, -br.bR[j], 0.02), PB(i, -br.wR[i], 0.02), PB(j, -br.wR[j], 0.02), verge);
-        brBuilder.quad(PB(i, -br.wR[i], 0.02), PB(j, -br.wR[j], 0.02), PB(i, br.wL[i], 0.02), PB(j, br.wL[j], 0.02), rCol);
-        brBuilder.quad(PB(i, br.wL[i], 0.02), PB(j, br.wL[j], 0.02), PB(i, br.bL[i], 0.02), PB(j, br.bL[j], 0.02), verge);
+        const l0 = 0.02 + Math.min(1, i / 4, (br.n - 1 - i) / 4) * 0.035;
+        const l1 = 0.02 + Math.min(1, j / 4, (br.n - 1 - j) / 4) * 0.035;
+        brBuilder.quad(PB(i, -br.bR[i], l0), PB(j, -br.bR[j], l1), PB(i, -br.wR[i] - 0.35, l0), PB(j, -br.wR[j] - 0.35, l1), verge);
+        brBuilder.quad(PB(i, -br.wR[i] - 0.35, l0), PB(j, -br.wR[j] - 0.35, l1), PB(i, -br.wR[i], l0), PB(j, -br.wR[j], l1), edge);
+        brBuilder.quad(PB(i, -br.wR[i], l0), PB(j, -br.wR[j], l1), PB(i, br.wL[i], l0), PB(j, br.wL[j], l1), rCol);
+        brBuilder.quad(PB(i, br.wL[i], l0), PB(j, br.wL[j], l1), PB(i, br.wL[i] + 0.35, l0), PB(j, br.wL[j] + 0.35, l1), edge);
+        brBuilder.quad(PB(i, br.wL[i] + 0.35, l0), PB(j, br.wL[j] + 0.35, l1), PB(i, br.bL[i], l0), PB(j, br.bL[j], l1), verge);
+        if (i % 6 < 3) {
+          brBuilder.quad(PB(i, -0.15, l0 + 0.015), PB(j, -0.15, l1 + 0.015), PB(i, 0.15, l0 + 0.015), PB(j, 0.15, l1 + 0.015), edge);
+        }
+      }
+      // Fork entry guide posts
+      if (br.n > 6) {
+        const gP = PB(3, br.wL[3] + 0.8, 0.05);
+        const gH = Math.atan2(br.tx[3], br.tz[3]);
+        supports.cyl(0.11, 0.13, 1.4, '#5d4037', [gP.x, gP.y + 0.7, gP.z]);
+        supports.box(0.85, 0.5, 0.14, '#ffb300', [gP.x, gP.y + 1.4, gP.z], [0, gH, 0]);
       }
     }
     group.add(new THREE.Mesh(brBuilder.build(), sceneryVC()));

@@ -8,8 +8,8 @@ let ramp: THREE.DataTexture | null = null;
 
 export function toonRamp(): THREE.DataTexture {
   if (ramp) return ramp;
-  // Crisp 4-band arcade cel ramp for deeper shadows and brighter highlights.
-  const data = new Uint8Array([75, 75, 75, 255, 145, 145, 145, 255, 225, 225, 225, 255, 255, 255, 255, 255]);
+  // Warm, luminous 4-band storybook cel ramp (cool-plum shadow to creamy highlight).
+  const data = new Uint8Array([105, 100, 118, 255, 168, 162, 174, 255, 232, 226, 218, 255, 255, 250, 240, 255]);
   ramp = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
   ramp.minFilter = THREE.NearestFilter;
   ramp.magFilter = THREE.NearestFilter;
@@ -17,15 +17,15 @@ export function toonRamp(): THREE.DataTexture {
   return ramp;
 }
 
-/** Adds subtle cel-shaded Fresnel rim light so karts and props pop from the background. */
+/** Adds soft sunlit Fresnel rim light so karts and characters pop with a warm storybook glow. */
 function addRimLight(mat: THREE.MeshToonMaterial): THREE.MeshToonMaterial {
-  mat.customProgramCacheKey = () => 'toon-rim-v1';
+  mat.customProgramCacheKey = () => 'toon-rim-v2';
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       /* glsl */ `
-      float rim = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 3.0);
-      outgoingLight += diffuseColor.rgb * (rim * 0.28);
+      float rim = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 2.8);
+      outgoingLight += (diffuseColor.rgb * 0.65 + vec3(0.35, 0.31, 0.24)) * (rim * 0.32);
       #include <opaque_fragment>`,
     );
   };
@@ -66,8 +66,8 @@ export function toon(
   return m;
 }
 
-/** Inverted-hull outline material: back faces pushed out along normals in the vertex shader. */
-export function outlineMaterial(thickness = 0.035, color = 0x2a2238): THREE.ShaderMaterial {
+/** Inverted-hull outline material: warm sepia-plum ink pushed out along normals. */
+export function outlineMaterial(thickness = 0.03, color = 0x3a2b36): THREE.ShaderMaterial {
   const key = `outline:${thickness}:${color}`;
   let m = cache.get(key) as THREE.ShaderMaterial | undefined;
   if (!m) {
@@ -105,10 +105,16 @@ export function outlineMaterial(thickness = 0.035, color = 0x2a2238): THREE.Shad
 let sceneryRamp: THREE.DataTexture | null = null;
 function softSceneryRamp(): THREE.DataTexture {
   if (sceneryRamp) return sceneryRamp;
-  const data = new Uint8Array([95, 95, 95, 255, 145, 145, 145, 255, 195, 195, 195, 255, 235, 235, 235, 255, 255, 255, 255, 255]);
+  const data = new Uint8Array([
+    115, 110, 128, 255,
+    162, 158, 168, 255,
+    206, 202, 198, 255,
+    238, 234, 226, 255,
+    255, 252, 244, 255,
+  ]);
   sceneryRamp = new THREE.DataTexture(data, 5, 1, THREE.RGBAFormat);
-  sceneryRamp.minFilter = THREE.NearestFilter;
-  sceneryRamp.magFilter = THREE.NearestFilter;
+  sceneryRamp.minFilter = THREE.LinearFilter;
+  sceneryRamp.magFilter = THREE.LinearFilter;
   sceneryRamp.needsUpdate = true;
   return sceneryRamp;
 }

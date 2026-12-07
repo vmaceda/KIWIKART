@@ -211,7 +211,10 @@ export class KartView {
     } else {
       this.shadow.visible = false;
     }
-    // Body roll from bank and steering lean; pitch on jumps.
+    // Body roll from bank and steering lean; pitch on jumps; soft suspension bounce.
+    const speedNorm = Math.min(1, Math.abs(k.speed) / 28);
+    const suspBounce = Math.sin(this.time * (k.speed > 1 ? 16 : 4.2)) * (k.speed > 1 ? 0.018 : 0.01);
+    this.chassis.position.y = suspBounce;
     const lean = -k.steer * Math.min(1, Math.abs(k.speed) / 12) * 0.08;
     this.chassis.rotation.z = lerp(this.chassis.rotation.z, lean + bank * 0.8, Math.min(1, dt * 10));
     const loopPitch = lerp(k.prevPitch, k.pitch, alpha);
@@ -252,15 +255,22 @@ export class KartView {
     } else {
       this.slipCone.visible = false;
     }
-    // Driver: idle bob, lean into turns, boost squash & stretch.
-    const bob = Math.sin(this.time * (k.speed > 1 ? 14 : 3)) * (k.speed > 1 ? 0.015 : 0.03);
+    // Driver: soft breathing bob, wind-lean, turn tilt, and boost squash & stretch.
+    const bob =
+      Math.sin(this.time * 2.6) * 0.022 +
+      Math.sin(this.time * (k.speed > 1 ? 13 : 5.2)) * (k.speed > 1 ? 0.016 : 0.012);
     this.driver.position.y = 0.55 + bob;
-    this.driver.rotation.z = lerp(
-      this.driver.rotation.z,
-      -k.steer * 0.22 + (k.drift.active ? -k.drift.dir * 0.15 : 0),
+    this.driver.rotation.x = lerp(
+      this.driver.rotation.x,
+      speedNorm * 0.14 + (k.boostT > 0 ? 0.12 : 0) + Math.sin(this.time * 3.4) * 0.03,
       Math.min(1, dt * 8),
     );
-    const stretch = k.boostT > 0 ? 1 + Math.sin(this.time * 30) * 0.04 + 0.06 : 1;
+    this.driver.rotation.z = lerp(
+      this.driver.rotation.z,
+      -k.steer * 0.24 + (k.drift.active ? -k.drift.dir * 0.16 : 0),
+      Math.min(1, dt * 8),
+    );
+    const stretch = k.boostT > 0 ? 1 + Math.sin(this.time * 28) * 0.045 + 0.07 : 1 + Math.sin(this.time * 2.6) * 0.015;
     this.driver.scale.y = lerp(this.driver.scale.y, this.driver.scale.x * stretch, Math.min(1, dt * 12));
     // Head: look back when an item is incoming, spin when hit, cheer on victory.
     let headYaw = flags.lookBack ? 2.2 : -k.steer * 0.35;
@@ -274,13 +284,17 @@ export class KartView {
     if (flags.victory) this.driver.position.y += Math.abs(Math.sin(this.time * 6)) * 0.25;
     if (this.extra) {
       const t = this.time;
-      if (this.motion === 'flick') this.extra.rotation.y = Math.sin(t * 9) * 0.35 + Math.sin(t * 23) * 0.1;
-      else if (this.motion === 'flap') {
-        const open = k.boostT > 0 ? 0.9 : 0.05 + Math.sin(t * 4) * 0.05;
+      const windAmp = 0.7 + speedNorm * 0.7 + (k.boostT > 0 ? 0.45 : 0);
+      if (this.motion === 'flick') {
+        this.extra.rotation.y = (Math.sin(t * 9) * 0.35 + Math.sin(t * 21) * 0.12) * windAmp;
+        this.extra.rotation.x = -speedNorm * 0.22;
+      } else if (this.motion === 'flap') {
+        const open = k.boostT > 0 ? 0.92 : 0.08 + Math.sin(t * (4 + speedNorm * 6)) * (0.06 + speedNorm * 0.08);
         this.extra.rotation.z = lerp(this.extra.rotation.z, open, Math.min(1, dt * 10));
         this.extra.scale.x = 1 + this.extra.rotation.z * 0.6;
-      } else if (this.motion === 'wag')
-        this.extra.rotation.z = Math.sin(t * 7) * 0.12 + (k.speed > 10 ? 0.25 : 0);
+      } else if (this.motion === 'wag') {
+        this.extra.rotation.z = Math.sin(t * (7 + speedNorm * 8)) * (0.14 * windAmp) + speedNorm * 0.25;
+      }
     }
   }
 }
