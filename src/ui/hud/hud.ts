@@ -36,6 +36,7 @@ export class Hud {
   private lollyT = 0;
   private timer: HTMLElement;
   private warn: HTMLElement;
+  private speedLines: HTMLElement;
   private comboEl: HTMLElement;
   private comboMult: HTMLElement;
   private comboAct: HTMLElement;
@@ -47,6 +48,7 @@ export class Hud {
     this.el = document.createElement('div');
     this.el.className = 'hud';
     this.el.innerHTML = `
+      <div class="hud-speedlines"></div>
       <div class="hud-tl"><div class="hud-pos">8th</div><div class="hud-lap">Lap 1/3</div><div class="hud-timer">0:00.0</div></div>
       <div class="hud-tr"><canvas class="hud-item" width="96" height="96"></canvas><div class="hud-kiwi"><span class="kf"></span><b>0</b></div></div>
       <div class="hud-bl"><canvas class="hud-mini" width="200" height="200"></canvas></div>
@@ -68,6 +70,7 @@ export class Hud {
     this.kiwi = q('.hud-kiwi b');
     this.wrong = q('.hud-wrong');
     this.warn = q('.hud-warn');
+    this.speedLines = q('.hud-speedlines');
     this.comboEl = q('.hud-combo');
     this.comboMult = q('.hud-combo-mult');
     this.comboAct = q('.hud-combo-act');
@@ -155,6 +158,7 @@ export class Hud {
       wrongWay: boolean;
       time: number;
       warning: boolean;
+      boost?: boolean;
       combo?: { count: number; multiplier: number; fever: boolean; timerFraction: number; action: string };
     },
   ): void {
@@ -165,6 +169,7 @@ export class Hud {
     this.kiwi.textContent = String(s.kiwifruit);
     this.wrong.classList.toggle('on', s.wrongWay);
     this.warn.classList.toggle('on', s.warning);
+    this.speedLines.classList.toggle('on', !!s.boost);
     const c = s.combo;
     if (c && c.count > 0) {
       this.comboEl.classList.add('on');

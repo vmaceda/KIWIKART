@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { BiomePalette } from '../biomes/registry';
 import { MeshKit } from './meshKit';
@@ -60,6 +61,20 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
   scene.add(sky);
   const clouds = buildClouds();
   scene.add(clouds);
+  const stars = buildStars();
+  stars.visible = false;
+  scene.add(stars);
+  const sunDisc = new THREE.Mesh(
+    new THREE.SphereGeometry(52, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0xfff4a3, fog: false, depthWrite: false }),
+  );
+  const sunHalo = new THREE.Mesh(
+    new THREE.SphereGeometry(95, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0xfff4a3, fog: false, depthWrite: false, transparent: true, opacity: 0.22 }),
+  );
+  sunDisc.position.set(720, 480, 460);
+  sunHalo.position.copy(sunDisc.position);
+  scene.add(sunHalo, sunDisc);
 
   const setPalette = (p: BiomePalette, tod: TimeOfDay = 'day') => {
     const top = new THREE.Color(tod === 'night' ? '#080d26' : tod === 'sunset' ? '#2c225a' : p.sky[0]);
@@ -83,6 +98,12 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
     hemi.color.set(tod === 'night' ? '#3d589c' : tod === 'sunset' ? '#ffad78' : p.ambientSky);
     hemi.groundColor.set(tod === 'night' ? '#1c243a' : tod === 'sunset' ? '#5c394a' : p.ambientGround);
     hemi.intensity = tod === 'night' ? 1.05 : tod === 'sunset' ? 1.25 : 1.4;
+    stars.visible = tod !== 'day';
+    const discCol = tod === 'night' ? '#dceeff' : tod === 'sunset' ? '#ff9e44' : '#fff4a3';
+    (sunDisc.material as THREE.MeshBasicMaterial).color.set(discCol);
+    (sunHalo.material as THREE.MeshBasicMaterial).color.set(discCol);
+    sunDisc.position.set(720, tod === 'sunset' ? 210 : 480, 460);
+    sunHalo.position.copy(sunDisc.position);
   };
 
   const rt = new THREE.WebGLRenderTarget(1, 1, {
@@ -93,6 +114,24 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.4, 0.9);
   composer.addPass(bloom);
+  composer.addPass(
+    new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, saturation: { value: 1.18 }, contrast: { value: 1.04 } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform float saturation;
+        uniform float contrast;
+        varying vec2 vUv;
+        void main() {
+          vec4 c = texture2D(tDiffuse, vUv);
+          float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+          vec3 sat = mix(vec3(l), c.rgb, saturation);
+          vec3 con = (sat - 0.5) * contrast + 0.5;
+          gl_FragColor = vec4(max(con, 0.0), c.a);
+        }`,
+    }),
+  );
   composer.addPass(new OutputPass());
 
   const resize = () => {
@@ -108,6 +147,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
 
   const render = (focus?: THREE.Vector3) => {
     const f = focus ?? camera.position;
+    clouds.rotation.y += 0.00025;
     sun.position.set(f.x + 80, f.y + 135, f.z + 55);
     sun.target.position.copy(f);
     sun.target.updateMatrixWorld();
@@ -141,4 +181,23 @@ function buildClouds(): THREE.Mesh {
     new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0.92 }),
   );
   return mesh;
+}
+
+function buildStars(): THREE.Points {
+  const rng = new Rng('stars');
+  const pos = new Float32Array(220 * 3);
+  for (let i = 0; i < 220; i++) {
+    const theta = rng.range(0, Math.PI * 2);
+    const phi = rng.range(0.15, Math.PI * 0.48);
+    const r = 1420;
+    pos[i * 3] = Math.cos(theta) * Math.cos(phi) * r;
+    pos[i * 3 + 1] = Math.sin(phi) * r;
+    pos[i * 3 + 2] = Math.sin(theta) * Math.cos(phi) * r;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  return new THREE.Points(
+    geo,
+    new THREE.PointsMaterial({ color: 0xffffff, size: 7, fog: false, transparent: true, opacity: 0.85 }),
+  );
 }

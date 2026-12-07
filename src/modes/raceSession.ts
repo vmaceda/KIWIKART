@@ -536,6 +536,7 @@ export class RaceSession {
       wrongWay: player.wrongWay,
       time: sim.phase === 'countdown' ? 0 : player.finished ? player.finishTime : sim.time,
       warning: this.warning,
+      boost: player.st.boostT > 0 || this.combo.fever,
       combo: {
         count: this.combo.count,
         multiplier: this.combo.multiplier,

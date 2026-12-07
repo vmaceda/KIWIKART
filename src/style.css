@@ -474,6 +474,26 @@ body {
   gap: 4px;
   margin-top: 26px;
 }
+.hud-speedlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(255, 255, 255, 0.22) 0deg 2deg,
+    transparent 2deg 15deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 46%, #000 84%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 46%, #000 84%);
+}
+.hud-speedlines.on {
+  opacity: 1;
+}
+.reduced-motion .hud-speedlines {
+  display: none;
+}
 .hud-combo {
   position: absolute;
   right: calc(14px + var(--edge-r));

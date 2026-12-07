@@ -102,12 +102,23 @@ export function outlineMaterial(thickness = 0.035, color = 0x2a2238): THREE.Shad
   return m;
 }
 
-/** Lambert with vertex colours for big static scenery (cheaper than toon, still flat-friendly). */
-export function sceneryVC(): THREE.MeshLambertMaterial {
+let sceneryRamp: THREE.DataTexture | null = null;
+function softSceneryRamp(): THREE.DataTexture {
+  if (sceneryRamp) return sceneryRamp;
+  const data = new Uint8Array([95, 95, 95, 255, 145, 145, 145, 255, 195, 195, 195, 255, 235, 235, 235, 255, 255, 255, 255, 255]);
+  sceneryRamp = new THREE.DataTexture(data, 5, 1, THREE.RGBAFormat);
+  sceneryRamp.minFilter = THREE.NearestFilter;
+  sceneryRamp.magFilter = THREE.NearestFilter;
+  sceneryRamp.needsUpdate = true;
+  return sceneryRamp;
+}
+
+/** Soft 5-band toon shading with vertex colours for roads, terrain and props so the world pops. */
+export function sceneryVC(): THREE.MeshToonMaterial {
   const key = 'sceneryVC';
-  let m = cache.get(key) as THREE.MeshLambertMaterial | undefined;
+  let m = cache.get(key) as THREE.MeshToonMaterial | undefined;
   if (!m) {
-    m = new THREE.MeshLambertMaterial({ vertexColors: true });
+    m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: softSceneryRamp() });
     cache.set(key, m);
   }
   return m;
