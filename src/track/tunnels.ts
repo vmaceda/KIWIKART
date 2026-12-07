@@ -10,16 +10,17 @@ import { MeshKit } from '../render/meshKit';
 import { toon, toonVC } from '../render/toonMaterials';
 import type { TrackData } from './types';
 
-export type TunnelTheme = 'underwater' | 'lava' | 'railway';
+export type TunnelTheme = 'underwater' | 'lava' | 'railway' | 'glowworm';
 type TrackFeature = TrackData['features'][number];
 
 export function pickTunnelTheme(seedCode: string, biome: BiomeId, startSample: number): TunnelTheme {
   const rng = new Rng(`${seedCode}|tunnel|${startSample}`);
-  if (biome === 'beach') return rng.chance(0.75) ? 'underwater' : 'railway';
-  if (biome === 'volcanic') return rng.chance(0.75) ? 'lava' : 'railway';
   const r = rng.range(0, 1);
-  if (r < 0.65) return 'railway';
-  return r < 0.85 ? 'underwater' : 'lava';
+  if (biome === 'beach') return r < 0.6 ? 'underwater' : r < 0.8 ? 'glowworm' : 'railway';
+  if (biome === 'volcanic') return r < 0.6 ? 'lava' : r < 0.8 ? 'glowworm' : 'railway';
+  if (r < 0.35) return 'railway';
+  if (r < 0.6) return 'underwater';
+  return r < 0.85 ? 'glowworm' : 'lava';
 }
 
 type PointFn = (i: number, lat: number, lift?: number) => THREE.Vector3;
@@ -192,7 +193,44 @@ export function buildSpecialTunnel(
     return;
   }
 
-  // High-Speed Railway Tunnel + parallel track + passing Bullet Train!
+  if (theme === 'glowworm') {
+    const rng = new Rng(`${t.seedCode}|glowworm|${f.s}`);
+    const wormPos: number[] = [];
+    for (let k = 0; k <= f.len; k += 4) {
+      const i = ts.wrap(f.s + k);
+      const h = ts.headingAt(i);
+      const span = t.wL[i] + t.wR[i] + 3.4;
+      const midLat = (t.wL[i] - t.wR[i]) / 2;
+      const c = P(i, midLat);
+      const leftP = P(i, t.wL[i] + 1.3);
+      const rightP = P(i, -t.wR[i] - 1.3);
+      // Dark Waitomo limestone cave walls & ceiling
+      supports.box(2.0, 6.4, 4.2, '#262432', [leftP.x, leftP.y + 3.1, leftP.z], [0, h, 0]);
+      supports.box(2.0, 6.4, 4.2, '#262432', [rightP.x, rightP.y + 3.1, rightP.z], [0, h, 0]);
+      supports.box(span + 2.8, 1.8, 4.2, '#1e1c28', [c.x, c.y + 6.5, c.z], [0, h, 0]);
+      // Bioluminescent stalactites & clustered ceiling glowworms
+      for (let g = 0; g < 6; g++) {
+        const gp = P(i, rng.range(-t.wR[i], t.wL[i]));
+        wormPos.push(gp.x, gp.y + rng.range(4.4, 5.5), gp.z);
+      }
+      if (k % 8 === 0) {
+        const st = P(i, rng.range(-t.wR[i] + 1, t.wL[i] - 1));
+        supports.cone(0.28, 1.1, '#3b374d', [st.x, st.y + 5.1, st.z], [Math.PI, 0, 0], 5);
+      }
+    }
+    const wormGeo = new THREE.BufferGeometry();
+    wormGeo.setAttribute('position', new THREE.Float32BufferAttribute(wormPos, 3));
+    const wormMat = new THREE.PointsMaterial({ color: 0x34f5c5, size: 0.48, transparent: true, opacity: 0.9 });
+    group.add(new THREE.Points(wormGeo, wormMat));
+    let elapsed = 0;
+    updaters.push((dt) => {
+      elapsed += dt;
+      wormMat.opacity = 0.65 + 0.35 * Math.sin(elapsed * 3.5);
+    });
+    return;
+  }
+
+  // High-Speed Railway / Subway Tunnel + parallel track + passing Bullet Train!
   for (let k = 0; k <= f.len; k += 4) {
     const i = ts.wrap(f.s + k);
     const h = ts.headingAt(i);

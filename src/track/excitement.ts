@@ -2,7 +2,7 @@
  * Procedural placement for vertical 360° loops, hillside tunnels, median-divided splits,
  * and true diverging fork-split branches.
  */
-import type { Rng } from '../core/rng';
+import { Rng } from '../core/rng';
 import type { Draft } from './geometry';
 import { Occupancy } from './placement';
 import { cyclicGap } from './spline';
@@ -124,12 +124,62 @@ export function placeExcitementFeatures(
   const features: Feature[] = [];
   const branches: BranchPath[] = [];
 
-  // Target 1-2 excitement features per track so every seed feels distinct without overcrowding.
-  const order = rng.shuffle(['verticalLoop', 'skyDrop', 'tunnel', 'medianSplit', 'forkSplit'] as const);
-  const targetCount = rng.chance(0.65) ? 2 : 1;
+  // Guarantee an underground tunnel on every track (using a forked RNG so item/landmark streams stay untouched).
+  {
+    const tRng = new Rng(`tunnel|${d.n}|${Math.round(d.length)}`);
+    const len = tRng.int(44, 60);
+    let ts = findSpan(d, tRng, occ, len + 24, 1 / 30, false);
+    if (ts < 0) ts = findSpan(d, tRng, occ, len + 24, 1 / 16, false);
+    if (ts >= 0) {
+      const s0 = (ts + 12) % d.n;
+      occ.take(s0 + Math.floor(len / 2), Math.floor(len / 2) + 2);
+      features.push({
+        type: 'tunnel',
+        s: s0,
+        len,
+        lateral: 0,
+        data: [],
+      });
+      // Smoothly dip the road elevation underground (-2.4 m) while respecting maxGrade.
+      const ramp = 32;
+      const total = len + ramp * 2;
+      const start = s0 - ramp;
+      if (start >= 35 && start + total <= d.n - 105) {
+        for (let k = 0; k <= total; k++) {
+          const idx = start + k;
+          let f = 1;
+          if (k < ramp) {
+            const u = k / ramp;
+            f = u * u * (3 - 2 * u);
+          } else if (k > total - ramp) {
+            const u = (total - k) / ramp;
+            f = u * u * (3 - 2 * u);
+          }
+          d.y[idx] -= 2.4 * f;
+        }
+        // Enforce maxGrade in both directions without touching endpoints start / start+total.
+        const maxStep = 0.115 * d.spacing;
+        for (let pass = 0; pass < 8; pass++) {
+          for (let k = 1; k < total; k++) {
+            const diff = d.y[start + k] - d.y[start + k - 1];
+            if (Math.abs(diff) > maxStep) d.y[start + k] = d.y[start + k - 1] + Math.sign(diff) * maxStep;
+          }
+          for (let k = total - 1; k >= 1; k--) {
+            const diff = d.y[start + k] - d.y[start + k + 1];
+            if (Math.abs(diff) > maxStep) d.y[start + k] = d.y[start + k + 1] + Math.sign(diff) * maxStep;
+          }
+        }
+      }
+    }
+  }
+
+  // Plus 1-2 additional excitement features per track so every seed feels distinct.
+  const order = rng.shuffle(['verticalLoop', 'skyDrop', 'medianSplit', 'forkSplit'] as const);
+  const extraCount = rng.chance(0.65) ? 2 : 1;
+  let added = 0;
 
   for (const kind of order) {
-    if (features.length >= targetCount) break;
+    if (added >= extraCount) break;
 
     if (kind === 'verticalLoop') {
       const double = rng.chance(0.35);
@@ -146,6 +196,7 @@ export function placeExcitementFeatures(
         lateral: 0,
         data: [16, 14, halfW, loops],
       });
+      added++;
     } else if (kind === 'skyDrop') {
       const len = 36;
       const s = findSpan(d, rng, occ, len + 42, 1 / 180, true);
@@ -165,18 +216,7 @@ export function placeExcitementFeatures(
         lateral: 0,
         data: [],
       });
-    } else if (kind === 'tunnel') {
-      const len = rng.int(48, 72);
-      const s = findSpan(d, rng, occ, len, 1 / 35, false);
-      if (s < 0) continue;
-      occ.take(s + Math.floor(len / 2), Math.floor(len / 2) + 6);
-      features.push({
-        type: 'tunnel',
-        s,
-        len,
-        lateral: 0,
-        data: [],
-      });
+      added++;
     } else if (kind === 'medianSplit') {
       const len = rng.int(68, 92);
       const s = findSpan(d, rng, occ, len, 1 / 120, false);
@@ -207,6 +247,7 @@ export function placeExcitementFeatures(
         lateral: -4.2,
         data: [],
       });
+      added++;
     } else if (kind === 'forkSplit') {
       const len = rng.int(88, 116);
       const s = findSpan(d, rng, occ, len, 1 / 110, false);
@@ -230,6 +271,7 @@ export function placeExcitementFeatures(
         lateral: -3.2,
         data: [],
       });
+      added++;
     }
   }
 
