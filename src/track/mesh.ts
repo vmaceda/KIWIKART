@@ -219,13 +219,21 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
     }
   }
   const tunnelUpdaters: ((dt: number) => void)[] = [];
-  // Start gantry: two posts and a red banner with a fern-green stripe.
+  const flags: THREE.Mesh[] = [];
+  // Start gantry: two posts, waving flags, and a red banner with a fern-green stripe.
   {
     const i = 0;
     const h = ts.headingAt(i);
     for (const side of [1, -1]) {
       const p = P(i, side > 0 ? t.bL[i] - 0.3 : -t.bR[i] + 0.3);
-      supports.cyl(0.25, 0.25, 6, '#eeeeee', [p.x, p.y + 3, p.z]);
+      supports.cyl(0.25, 0.25, 6.8, '#eeeeee', [p.x, p.y + 3.4, p.z]);
+      const flag = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.7, 0.06),
+        new THREE.MeshBasicMaterial({ color: side > 0 ? 0xff3b3b : 0xffd54f }),
+      );
+      flag.position.set(p.x + 0.55, p.y + 6.45, p.z);
+      group.add(flag);
+      flags.push(flag);
     }
     const c = P(i, (t.bL[i] - t.bR[i]) / 2, 5.6);
     const w = t.bL[i] + t.bR[i];
@@ -273,15 +281,23 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
     if (f.type === 'boostPad') {
       const i = f.s;
       const h = ts.headingAt(i);
+      const padMat = new THREE.MeshBasicMaterial({ color: 0x00f5ff });
       for (let c = 0; c < 3; c++) {
-        const p = P(ts.wrap(i + c * 2), f.lateral, 0.04);
-        supports.add(
+        const p = P(ts.wrap(i + c * 2), f.lateral, 0.05);
+        const chev = new THREE.Mesh(
           new THREE.ConeGeometry(1.4, 1.6, 3).rotateX(Math.PI / 2).scale(1, 0.05, 1),
-          '#ffb300',
-          [p.x, p.y, p.z],
-          [0, h, 0],
+          padMat,
         );
+        chev.position.set(p.x, p.y, p.z);
+        chev.rotation.y = h;
+        group.add(chev);
       }
+      let padT = i * 0.3;
+      tunnelUpdaters.push((dt) => {
+        padT += dt * 7;
+        const pulse = 0.5 + 0.5 * Math.sin(padT);
+        padMat.color.setRGB(pulse * 0.2, 0.85 + pulse * 0.15, 1.0);
+      });
       const p = P(ts.wrap(i + 2), f.lateral, 0.03);
       supports.box(3.4, 0.02, f.len, '#4fc3f7', [p.x, p.y, p.z], [0, h, 0]);
     }
@@ -479,11 +495,16 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
 
   const spinners = (scenery.userData.spinners ?? []) as { hub: THREE.Object3D; speed: number }[];
 
+  let animT = 0;
   return {
     group,
     terrainHeight: terrain.height,
     update(dt: number) {
+      animT += dt;
       for (const s of spinners) s.hub.rotation.z += s.speed * dt;
+      for (let fi = 0; fi < flags.length; fi++) {
+        flags[fi].rotation.y = Math.sin(animT * 6 + fi) * 0.35;
+      }
       for (const u of tunnelUpdaters) u(dt);
     },
     dispose() {

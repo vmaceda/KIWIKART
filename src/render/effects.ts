@@ -139,6 +139,45 @@ export class Effects {
     this.emit(p, colour, { speed: 1.2, up: 1.2, life: 0.6, size, gravity: -1 });
   }
 
+  /** Floating atmospheric particles around the player tailored to each biome. */
+  ambientBiome(x: number, y: number, z: number, biome: string): void {
+    const px = x + (uiRandom() - 0.5) * 42;
+    const pz = z + (uiRandom() - 0.5) * 42;
+    if (biome === 'alpine') {
+      this.emit(new THREE.Vector3(px, y + 10 + uiRandom() * 6, pz), '#ffffff', {
+        speed: 1.2,
+        up: -2.2,
+        life: 2.2,
+        size: 0.24,
+        gravity: 0,
+      });
+    } else if (biome === 'volcanic') {
+      this.emit(new THREE.Vector3(px, y + 0.3, pz), uiRandom() < 0.5 ? '#ff6d00' : '#ffd54f', {
+        speed: 1.5,
+        up: 2.6,
+        life: 1.5,
+        size: 0.26,
+        gravity: -0.4,
+      });
+    } else if (biome === 'beach') {
+      this.emit(new THREE.Vector3(px, y + 0.6 + uiRandom() * 3, pz), '#b2ebf2', {
+        speed: 1.4,
+        up: 0.9,
+        life: 1.3,
+        size: 0.22,
+        gravity: 0.4,
+      });
+    } else {
+      this.emit(new THREE.Vector3(px, y + 1.5 + uiRandom() * 4, pz), uiRandom() < 0.5 ? '#ffe082' : '#aed581', {
+        speed: 0.8,
+        up: 0.4,
+        life: 1.8,
+        size: 0.2,
+        gravity: 0.1,
+      });
+    }
+  }
+
   update(dt: number): void {
     for (let i = 0; i < MAX; i++) {
       if (this.life[i] <= 0) {

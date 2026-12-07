@@ -506,6 +506,9 @@ export class RaceSession {
         if (k.st.offroad && Math.abs(k.st.speed) > 6)
           this.effects.puff(v.sparkL.getWorldPosition(new THREE.Vector3()), '#8d6e4a', 0.6);
       }
+      if (!this.ctx.settings.reducedMotion) {
+        this.effects.ambientBiome(player.st.x, player.st.y, player.st.z, sim.track.t.biome);
+      }
     }
     this.effects.update(dt);
     if (this.ghostView && this.setup.ghost && sim.phase === 'racing') {
