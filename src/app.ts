@@ -87,7 +87,18 @@ export class App {
     root.addEventListener('touchstart', unlock, { capture: true, passive: true });
     window.addEventListener('keydown', unlock, { capture: true });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') synth.unlock();
+      if (document.visibilityState === 'hidden') {
+        if (this.session && !this.session.paused) this.pause();
+        this.audio.setPaused(true);
+        void synth.ctx?.suspend?.().catch(() => {});
+        this.gfx.trimMemory();
+      } else if (document.visibilityState === 'visible') {
+        synth.unlock();
+        if (!this.session || !this.session.paused) this.audio.setPaused(false);
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      this.gfx.trimMemory();
     });
     window.addEventListener('focus', () => synth.unlock());
     const pauseBtn = document.createElement('button');

@@ -21,6 +21,7 @@ export interface SceneBundle {
   setPalette(p: BiomePalette, tod?: TimeOfDay): void;
   resize(): void;
   render(focus?: THREE.Vector3): void;
+  trimMemory(): void;
 }
 
 export function createScene(canvas: HTMLCanvasElement): SceneBundle {
@@ -137,6 +138,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
+    if (w <= 0 || h <= 0) return;
     renderer.setSize(w, h, false);
     composer.setSize(w, h);
     camera.aspect = w / h;
@@ -154,7 +156,11 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
     composer.render();
   };
 
-  return { renderer, scene, camera, sun, hemi, sky, setPalette, resize, render };
+  const trimMemory = () => {
+    renderer.renderLists.dispose();
+  };
+
+  return { renderer, scene, camera, sun, hemi, sky, setPalette, resize, render, trimMemory };
 }
 
 function buildClouds(): THREE.Mesh {

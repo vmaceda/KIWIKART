@@ -24,6 +24,7 @@ jobs:
           if [ -n "$SDKMGR" ]; then yes | "$SDKMGR" --licenses || true; fi
       - run: npm ci
       - run: npm run build
+      - run: npm test
       - name: Sync Web Assets to Android
         run: |
           mkdir -p android/app/src/main/assets/public

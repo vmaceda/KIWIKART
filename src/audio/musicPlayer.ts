@@ -74,7 +74,7 @@ export class MusicPlayer {
     }
     this.stop();
     const el = new Audio(url);
-    el.preload = 'auto';
+    el.preload = 'metadata';
     el.loop = opts.loop ?? true;
     el.addEventListener('ended', () => {
       if (this.el === el) this.onEnded?.();
