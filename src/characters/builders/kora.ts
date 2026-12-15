@@ -16,7 +16,7 @@ export function buildKora(): CharacterParts {
   head.cone(0.07, 0.22, '#2b2b2b', [0, -0.05, 0.47], [Math.PI / 2, 0, 0]);
   eyes(head, 0.16, 0.04, 0.34, 0.12);
   cheeks(head, 0.25, -0.09, 0.33, 0.07);
-  helmetAndGoggles(head, '#00bcd4', '#ffea00', '#006064');
+  helmetAndGoggles(head, '#00bcd4', '#ffea00', '#006064', 'visor');
   return {
     body,
     head,

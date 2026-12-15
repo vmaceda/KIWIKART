@@ -18,7 +18,7 @@ export interface SceneBundle {
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   sky: THREE.Mesh;
-  setPalette(p: BiomePalette, tod?: TimeOfDay): void;
+  setPalette(p: BiomePalette, tod?: TimeOfDay, biome?: string): void;
   resize(): void;
   render(focus?: THREE.Vector3): void;
   trimMemory(): void;
@@ -60,8 +60,21 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
   const sky = new THREE.Mesh(skyGeo, skyMat);
   sky.renderOrder = -1;
   scene.add(sky);
-  const clouds = buildClouds();
-  scene.add(clouds);
+  const clouds = buildClouds(700, 1100, 220, 360, 14, 'clouds');
+  const cloudsHigh = buildClouds(900, 1250, 360, 500, 10, 'cloudsHigh');
+  scene.add(clouds, cloudsHigh);
+  const horizonMat = new THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0.88,
+    side: THREE.BackSide,
+    fog: false,
+    depthWrite: false,
+  });
+  const horizonRing = new THREE.Mesh(new THREE.CylinderGeometry(1260, 1260, 340, 48, 1, true), horizonMat);
+  horizonRing.position.y = 105;
+  horizonRing.renderOrder = -1;
+  scene.add(horizonRing);
+  const horizonTextures = new Map<string, THREE.Texture>();
   const stars = buildStars();
   stars.visible = false;
   scene.add(stars);
@@ -77,7 +90,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
   sunHalo.position.copy(sunDisc.position);
   scene.add(sunHalo, sunDisc);
 
-  const setPalette = (p: BiomePalette, tod: TimeOfDay = 'day') => {
+  const setPalette = (p: BiomePalette, tod: TimeOfDay = 'day', biome = 'farm') => {
     const top = new THREE.Color(tod === 'night' ? '#080d26' : tod === 'sunset' ? '#2c225a' : p.sky[0]);
     const hor = new THREE.Color(tod === 'night' ? '#1b2959' : tod === 'sunset' ? '#ff8b47' : p.sky[1]);
     const pos = skyGeo.attributes.position;
@@ -105,6 +118,19 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
     (sunHalo.material as THREE.MeshBasicMaterial).color.set(discCol);
     sunDisc.position.set(720, tod === 'sunset' ? 210 : 480, 460);
     sunHalo.position.copy(sunDisc.position);
+    if (typeof document !== 'undefined') {
+      const bKey = ['farm', 'beach', 'alpine', 'volcanic'].includes(biome) ? biome : 'farm';
+      let hTex = horizonTextures.get(bKey);
+      if (!hTex) {
+        hTex = new THREE.TextureLoader().load(`textures/parallax/${bKey}_horizon.png`);
+        hTex.wrapS = THREE.RepeatWrapping;
+        hTex.colorSpace = THREE.SRGBColorSpace;
+        horizonTextures.set(bKey, hTex);
+      }
+      horizonMat.map = hTex;
+      horizonMat.color.set(tod === 'night' ? '#4a5a82' : tod === 'sunset' ? '#ffbc8a' : '#ffffff');
+      horizonMat.needsUpdate = true;
+    }
   };
 
   const rt = new THREE.WebGLRenderTarget(1, 1, {
@@ -149,7 +175,10 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
 
   const render = (focus?: THREE.Vector3) => {
     const f = focus ?? camera.position;
-    clouds.rotation.y += 0.00025;
+    clouds.rotation.y += 0.00022;
+    cloudsHigh.rotation.y += 0.00042;
+    horizonRing.position.x = f.x * 0.12;
+    horizonRing.position.z = f.z * 0.12;
     sun.position.set(f.x + 80, f.y + 135, f.z + 55);
     sun.target.position.copy(f);
     sun.target.updateMatrixWorld();
@@ -163,13 +192,13 @@ export function createScene(canvas: HTMLCanvasElement): SceneBundle {
   return { renderer, scene, camera, sun, hemi, sky, setPalette, resize, render, trimMemory };
 }
 
-function buildClouds(): THREE.Mesh {
-  const rng = new Rng('clouds');
+function buildClouds(rMin = 700, rMax = 1100, yMin = 220, yMax = 420, count = 14, seed = 'clouds'): THREE.Mesh {
+  const rng = new Rng(seed);
   const k = new MeshKit();
-  for (let c = 0; c < 14; c++) {
+  for (let c = 0; c < count; c++) {
     const a = rng.range(0, Math.PI * 2);
-    const r = rng.range(700, 1100);
-    const y = rng.range(220, 420);
+    const r = rng.range(rMin, rMax);
+    const y = rng.range(yMin, yMax);
     const cx = Math.cos(a) * r;
     const cz = Math.sin(a) * r;
     const puffs = rng.int(4, 7);

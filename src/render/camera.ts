@@ -27,6 +27,8 @@ export class ChaseCamera {
   introT = 0;
   introDuration = 5.5;
   reducedMotion = false;
+  private shakeT = 0;
+  private shakeAmp = 0;
 
   constructor(
     readonly cam: THREE.PerspectiveCamera,
@@ -35,6 +37,12 @@ export class ChaseCamera {
 
   snap(): void {
     this.initialised = false;
+  }
+
+  impulse(amp: number, duration = 0.22): void {
+    if (this.reducedMotion) return;
+    this.shakeAmp = Math.max(this.shakeAmp, amp);
+    this.shakeT = Math.max(this.shakeT, duration);
   }
 
   update(k: KartState, alpha: number, dt: number, topSpeed: number): void {
@@ -98,6 +106,13 @@ export class ChaseCamera {
     this.pos.lerp(want, damp(10, dt));
     this.look.lerp(lookWant, damp(14, dt));
     this.cam.position.copy(this.pos);
+    if (this.shakeT > 0 && !this.reducedMotion) {
+      this.shakeT = Math.max(0, this.shakeT - dt);
+      const s = this.shakeAmp * (this.shakeT / 0.25);
+      this.cam.position.x += Math.sin(performance.now() * 0.09) * s;
+      this.cam.position.y += Math.cos(performance.now() * 0.11) * s * 0.7;
+      if (this.shakeT === 0) this.shakeAmp = 0;
+    }
     this.cam.lookAt(this.look);
     const boostFov = k.boostT > 0 ? 7 : 0;
     const fov = this.reducedMotion ? this.fovBase : this.fovBase + speedShare * 10 + boostFov;

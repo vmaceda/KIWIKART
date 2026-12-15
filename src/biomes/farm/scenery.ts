@@ -116,13 +116,15 @@ export function buildFarmScenery(
   const group = new THREE.Group();
   const rng = new Rng(`${t.decorSeed}|farm`);
   const k = new MeshKit();
-  for (const l of t.landmarks) {
-    const y = height(l.x, l.z);
-    if (l.kind === 'woolshed') woolshed(k, l.x, y, l.z, l.rot);
-    else if (l.kind === 'windmill') windmill(k, l.x, y, l.z, l.rot);
-    else if (l.kind === 'cornerDairy') cornerDairy(k, l.x, y, l.z, l.rot);
-    else if (l.kind === 'hayBarn') hayBarn(k, l.x, y, l.z, l.rot);
-    else if (l.kind === 'waterTank') waterTank(k, l.x, y, l.z);
+  if (t.biome === 'farm') {
+    for (const l of t.landmarks) {
+      const y = height(l.x, l.z);
+      if (l.kind === 'woolshed') woolshed(k, l.x, y, l.z, l.rot);
+      else if (l.kind === 'windmill') windmill(k, l.x, y, l.z, l.rot);
+      else if (l.kind === 'cornerDairy') cornerDairy(k, l.x, y, l.z, l.rot);
+      else if (l.kind === 'hayBarn') hayBarn(k, l.x, y, l.z, l.rot);
+      else if (l.kind === 'waterTank') waterTank(k, l.x, y, l.z);
+    }
   }
   // One-lane bridge: timber deck sides, railings, Give Way sign and a creek underneath.
   for (const f of t.features) {
@@ -191,88 +193,113 @@ export function buildFarmScenery(
     mesh.count = list.length;
     group.add(mesh);
   };
-  // Shelter belts: rows of tall dark conifers along a few lines.
-  const belt = new MeshKit()
-    .cyl(0.4, 0.5, 2, '#5d4037', [0, 1, 0])
-    .cone(2.6, 9, '#2e5e2e', [0, 6, 0], [0, 0, 0], 8)
-    .cone(2.1, 6, '#357a38', [0, 8.5, 0], [0, 0, 0], 8);
-  const beltList: { x: number; z: number; y: number; s: number; rot: number }[] = [];
-  for (let b = 0; b < 5; b++) {
-    const start = spots(1, 3, false)[0];
-    if (!start) continue;
-    const dir = rng.range(0, Math.PI * 2);
-    for (let j = 0; j < 14; j++) {
-      const x = start.x + Math.cos(dir) * j * 4.5;
-      const z = start.z + Math.sin(dir) * j * 4.5;
-      if (!clear(x, z, 3)) break;
-      beltList.push({ x, z, y: height(x, z), s: rng.range(0.9, 1.15), rot: rng.range(0, 6) });
+  if (t.biome === 'farm') {
+    // Shelter belts: rows of tall dark conifers along a few lines.
+    const belt = new MeshKit()
+      .cyl(0.4, 0.5, 2, '#5d4037', [0, 1, 0])
+      .cone(2.6, 9, '#2e5e2e', [0, 6, 0], [0, 0, 0], 8)
+      .cone(2.1, 6, '#357a38', [0, 8.5, 0], [0, 0, 0], 8);
+    const beltList: { x: number; z: number; y: number; s: number; rot: number }[] = [];
+    for (let b = 0; b < 5; b++) {
+      const start = spots(1, 3, false)[0];
+      if (!start) continue;
+      const dir = rng.range(0, Math.PI * 2);
+      for (let j = 0; j < 14; j++) {
+        const x = start.x + Math.cos(dir) * j * 4.5;
+        const z = start.z + Math.sin(dir) * j * 4.5;
+        if (!clear(x, z, 3)) break;
+        beltList.push({ x, z, y: height(x, z), s: rng.range(0.9, 1.15), rot: rng.range(0, 6) });
+      }
     }
-  }
-  inst(belt, beltList);
-  // Cabbage trees (tī kōuka-style silhouette): slim trunk with a spiky pom-pom.
-  const cabbage = new MeshKit().cyl(0.15, 0.22, 4, '#8d7b68', [0, 2, 0]);
-  for (let s = 0; s < 9; s++) {
-    const a = (s / 9) * Math.PI * 2;
-    cabbage.cone(
-      0.12,
-      1.6,
-      '#6a8f3a',
-      [Math.cos(a) * 0.4, 4.3, Math.sin(a) * 0.4],
-      [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9],
-      4,
-    );
-  }
-  cabbage.sphere(0.35, '#7fa24a', [0, 4.2, 0]);
-  inst(cabbage, spots(40, 1.5));
-  // Round paddock trees.
-  const round = new MeshKit()
-    .cyl(0.3, 0.4, 2.4, '#6d4c41', [0, 1.2, 0])
-    .sphere(2.2, '#4f8f3a', [0, 3.8, 0], [1, 0.85, 1], 10)
-    .sphere(1.4, '#5aa142', [0.9, 4.6, 0.4], [1, 1, 1], 8);
-  inst(round, spots(60, 2.5));
-  // Far trees fill the horizon cheaply.
-  inst(round, spots(80, 2.5, false));
-  // Grazing sheep (soft and happy).
-  const sheep = new MeshKit()
-    .sphere(0.55, '#f5f5f5', [0, 0.75, 0], [1.3, 1, 1], 10)
-    .sphere(0.25, '#3e3e3e', [0, 0.85, 0.72], [0.9, 1, 1.1], 8)
-    .cyl(0.07, 0.07, 0.5, '#3e3e3e', [0.3, 0.25, 0.3])
-    .cyl(0.07, 0.07, 0.5, '#3e3e3e', [-0.3, 0.25, 0.3])
-    .cyl(0.07, 0.07, 0.5, '#3e3e3e', [0.3, 0.25, -0.3])
-    .cyl(0.07, 0.07, 0.5, '#3e3e3e', [-0.3, 0.25, -0.3]);
-  const flock: { x: number; z: number; y: number; s: number; rot: number }[] = [];
-  for (const c of spots(8, 6)) {
-    for (let j = 0; j < rng.int(5, 9); j++) {
-      const x = c.x + rng.range(-8, 8);
-      const z = c.z + rng.range(-8, 8);
-      if (clear(x, z, 1))
-        flock.push({ x, z, y: height(x, z), s: rng.range(0.85, 1.1), rot: rng.range(0, 6.28) });
+    inst(belt, beltList);
+    // Cabbage trees (tī kōuka-style silhouette): slim trunk with a spiky pom-pom.
+    const cabbage = new MeshKit().cyl(0.15, 0.22, 4, '#8d7b68', [0, 2, 0]);
+    for (let s = 0; s < 9; s++) {
+      const a = (s / 9) * Math.PI * 2;
+      cabbage.cone(
+        0.12,
+        1.6,
+        '#6a8f3a',
+        [Math.cos(a) * 0.4, 4.3, Math.sin(a) * 0.4],
+        [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9],
+        4,
+      );
     }
-  }
-  inst(sheep, flock);
-  // Round hay bales dotted about.
-  const roll = new MeshKit()
-    .cyl(0.9, 0.9, 1.2, '#e2c15b', [0, 0.9, 0], [0, 0, Math.PI / 2], 12)
-    .torus(0.6, 0.05, '#c9a646', [0.61, 0.9, 0], [0, Math.PI / 2, 0]);
-  inst(roll, spots(25, 1.5));
-
-  // Biome-specific signature props for Beach, Alpine, and Volcanic tracks.
-  if (t.biome === 'beach') {
+    cabbage.sphere(0.35, '#7fa24a', [0, 4.2, 0]);
+    inst(cabbage, spots(40, 1.5));
+    // Round paddock trees.
+    const round = new MeshKit()
+      .cyl(0.3, 0.4, 2.4, '#6d4c41', [0, 1.2, 0])
+      .sphere(2.2, '#4f8f3a', [0, 3.8, 0], [1, 0.85, 1], 10)
+      .sphere(1.4, '#5aa142', [0.9, 4.6, 0.4], [1, 1, 1], 8);
+    inst(round, spots(60, 2.5));
+    inst(round, spots(80, 2.5, false));
+    // Grazing sheep (soft and happy).
+    const sheep = new MeshKit()
+      .sphere(0.55, '#f5f5f5', [0, 0.75, 0], [1.3, 1, 1], 10)
+      .sphere(0.25, '#3e3e3e', [0, 0.85, 0.72], [0.9, 1, 1.1], 8)
+      .cyl(0.07, 0.07, 0.5, '#3e3e3e', [0.3, 0.25, 0.3])
+      .cyl(0.07, 0.07, 0.5, '#3e3e3e', [-0.3, 0.25, 0.3])
+      .cyl(0.07, 0.07, 0.5, '#3e3e3e', [0.3, 0.25, -0.3])
+      .cyl(0.07, 0.07, 0.5, '#3e3e3e', [-0.3, 0.25, -0.3]);
+    const flock: { x: number; z: number; y: number; s: number; rot: number }[] = [];
+    for (const c of spots(8, 6)) {
+      for (let j = 0; j < rng.int(5, 9); j++) {
+        const x = c.x + rng.range(-8, 8);
+        const z = c.z + rng.range(-8, 8);
+        if (clear(x, z, 1))
+          flock.push({ x, z, y: height(x, z), s: rng.range(0.85, 1.1), rot: rng.range(0, 6.28) });
+      }
+    }
+    inst(sheep, flock);
+    // Round hay bales dotted about.
+    const roll = new MeshKit()
+      .cyl(0.9, 0.9, 1.2, '#e2c15b', [0, 0.9, 0], [0, 0, Math.PI / 2], 12)
+      .torus(0.6, 0.05, '#c9a646', [0.61, 0.9, 0], [0, Math.PI / 2, 0]);
+    inst(roll, spots(25, 1.5));
+  } else if (t.biome === 'beach') {
+    const palm = new MeshKit().cyl(0.22, 0.34, 5.2, '#8d6e63', [0, 2.6, 0], [0.1, 0, 0.08]);
+    for (let f = 0; f < 6; f++) {
+      const a = (f / 6) * Math.PI * 2;
+      palm.cone(0.55, 2.4, '#43a047', [Math.cos(a) * 1.1, 5.1, Math.sin(a) * 1.1], [Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1], 5);
+    }
+    inst(palm, spots(55, 2.0));
+    inst(palm, spots(45, 2.0, false));
     const umbrella = new MeshKit()
       .cyl(0.06, 0.06, 2.8, '#fff8e1', [0, 1.4, 0])
       .cone(1.8, 0.7, '#ff5252', [0, 2.8, 0], [0, 0, 0], 8);
-    inst(umbrella, spots(18, 2.5));
+    inst(umbrella, spots(26, 2.5));
+    const bach = new MeshKit()
+      .box(5.5, 3.2, 4.2, '#fff8e1', [0, 1.6, 0])
+      .box(6.2, 0.4, 4.8, '#0288d1', [0, 3.3, 0]);
+    inst(bach, spots(8, 5.0));
   } else if (t.biome === 'alpine') {
     const snowPine = new MeshKit()
       .cyl(0.35, 0.45, 2.2, '#5d4037', [0, 1.1, 0])
       .cone(2.5, 6.5, '#2e5e4e', [0, 5.2, 0], [0, 0, 0], 8)
       .cone(1.8, 3.8, '#ffffff', [0, 7.6, 0], [0, 0, 0], 8);
-    inst(snowPine, spots(35, 2.5));
+    inst(snowPine, spots(65, 2.5));
+    inst(snowPine, spots(60, 2.5, false));
+    const snowman = new MeshKit()
+      .sphere(0.65, '#ffffff', [0, 0.65, 0], [1, 1, 1], 10)
+      .sphere(0.45, '#ffffff', [0, 1.55, 0], [1, 1, 1], 10)
+      .cone(0.08, 0.35, '#ff7043', [0, 1.58, 0.48], [Math.PI / 2, 0, 0], 6)
+      .torus(0.32, 0.08, '#e53935', [0, 1.18, 0], [Math.PI / 2, 0, 0]);
+    inst(snowman, spots(18, 2.0));
+    const chalet = new MeshKit()
+      .box(7, 3.8, 6, '#8d6e63', [0, 1.9, 0])
+      .cone(5.5, 3.4, '#ffffff', [0, 5.4, 0], [0, Math.PI / 4, 0], 4);
+    inst(chalet, spots(6, 5.5));
   } else if (t.biome === 'volcanic') {
     const lavaVent = new MeshKit()
       .cone(2.6, 3.2, '#3e2723', [0, 1.6, 0], [0, 0, 0], 7)
       .sphere(0.95, '#ff5722', [0, 3.1, 0], [1, 0.4, 1], 8);
-    inst(lavaVent, spots(20, 3.5));
+    inst(lavaVent, spots(32, 3.5));
+    const spire = new MeshKit().cone(1.6, 7.5, '#261e22', [0, 3.7, 0], [0, 0, 0], 5);
+    inst(spire, spots(45, 3.0));
+    inst(spire, spots(50, 3.0, false));
+    const crystal = new MeshKit().cone(0.65, 2.6, '#ffab00', [0, 1.3, 0], [0.15, 0, -0.1], 5);
+    inst(crystal, spots(24, 2.0));
   }
 
   // Spinning windmills (4-6 per track): tall countryside wind turbines & farm windmills.

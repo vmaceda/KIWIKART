@@ -27,7 +27,7 @@ export function buildFlick(): CharacterParts {
   eyes(head, 0.15, 0.02, 0.3, 0.12);
   cheeks(head, 0.24, -0.1, 0.28, 0.065);
   for (const s of [1, -1]) head.box(0.18, 0.035, 0.05, '#ffffff', [0.16 * s, 0.16, 0.32], [0, 0, 0.2 * s]);
-  helmetAndGoggles(head, '#fdd835', '#263238', '#263238');
+  helmetAndGoggles(head, '#fdd835', '#263238', '#263238', 'visor');
   return {
     body,
     head,

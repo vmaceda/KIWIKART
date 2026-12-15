@@ -25,7 +25,7 @@ export function buildNan(): CharacterParts {
   cheeks(head, 0.24, -0.1, 0.33, 0.075);
   for (const s of [1, -1]) head.torus(0.11, 0.018, '#ffd54f', [0.15 * s, 0.01, 0.41], [0, 0, 0]);
   head.box(0.1, 0.02, 0.02, '#ffd54f', [0, 0.02, 0.41]);
-  helmetAndGoggles(head, '#ec407a', '#fff59d', '#ad1457');
+  helmetAndGoggles(head, '#ec407a', '#fff59d', '#ad1457', 'beanie');
 
   return { body, head, headPivot: [0, 1.06, 0.06], scale: 1.02 };
 }

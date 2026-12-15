@@ -194,6 +194,7 @@ export class App {
           laps: 3,
           pace: this.save.settings.pace,
           mode: 'quick',
+          isDaily: true,
         });
       },
       nextCupRace: () => {
@@ -336,6 +337,14 @@ export class App {
     this.lastResult = r;
     this.save.racesRun++;
     this.save.kiwifruitBank += r.kiwifruit;
+    if (r.setup.isDaily) {
+      const day = new Date().toISOString().slice(0, 10);
+      if (!this.save.dailyDone[day]) {
+        this.save.dailyDone[day] = 1;
+        this.save.kiwifruitBank += 15;
+        this.menus.toast('Daily Challenge Complete! +15 kiwifruit');
+      }
+    }
     if (r.playerPlace === 1 && r.setup.mode !== 'timeTrial') {
       this.save.winStreak++;
       this.save.bestStreak = Math.max(this.save.bestStreak, this.save.winStreak);

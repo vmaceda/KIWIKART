@@ -71,10 +71,10 @@ export function attachRaceExtras(
     }
     if (flash > 0) flash -= dt;
     const trailing = items.isTrailing(player);
-    const key = `${player.item}|${trailing}|${flash > 0 ? Math.ceil(flash * 10) : 0}`;
+    const key = `${player.item}|${player.itemCount}|${trailing}|${flash > 0 ? Math.ceil(flash * 10) : 0}`;
     if (key === shownKey) return;
     shownKey = key;
-    drawItemBox(box, player.item, { trailing, flash });
+    drawItemBox(box, player.item, { trailing, flash, count: player.itemCount });
   };
   drawItemBox(box, null);
 
@@ -144,7 +144,20 @@ export function attachRaceExtras(
               vis.effects.emit(p, '#b9c2c9', { speed: 3, up: 1, life: 0.4, size: 0.25 });
             if (mine) ctx.audio.play('shield');
           }
-          if (mine && (id === 'gumboot' || id === 'pavSplat')) ctx.audio.play('throw');
+          if (id === 'mudBomb') for (let i = 0; i < 8; i++) vis.effects.emit(p, '#6d4c41', { speed: 4, up: 3, life: 0.5, size: 0.35 });
+          if (id === 'southernCross') {
+            for (let i = 0; i < 12; i++) vis.effects.emit(p, '#ffd54f', { speed: 6, up: 5, life: 0.6, size: 0.4 });
+            if (mine) ctx.hud.say('Southern Cross!', 1.1);
+          }
+          if (id === 'polarBlast') {
+            for (let i = 0; i < 12; i++) vis.effects.emit(p, '#80f3ff', { speed: 7, up: 2, life: 0.55, size: 0.42 });
+            if (mine) ctx.hud.say('Polar Blast!', 1.1);
+          }
+          if (id === 'sandflies') for (let i = 0; i < 10; i++) vis.effects.emit(p, '#263238', { speed: 4, up: 3, life: 0.55, size: 0.24 });
+          if (id === 'keaRaid') for (let i = 0; i < 8; i++) vis.effects.emit(p, '#43a047', { speed: 5, up: 4, life: 0.5, size: 0.32 });
+          if (id === 'hokeyPokey') for (let i = 0; i < 10; i++) vis.effects.emit(p, '#ffb300', { speed: 4, up: 3, life: 0.5, size: 0.32 });
+          if (id === 'jetBoat') for (let i = 0; i < 10; i++) vis.effects.emit(p, '#38bdf8', { speed: 5, up: 2, life: 0.45, size: 0.36 });
+          if (mine && (id === 'gumboot' || id === 'pavSplat' || id === 'mudBomb')) ctx.audio.play('throw');
           if (id === 'kereru') {
             ctx.audio.play('coo');
             if (mine) ctx.hud.captionText('Kererū away', 1.2);

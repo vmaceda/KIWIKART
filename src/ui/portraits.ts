@@ -11,10 +11,12 @@ export function renderPortraits(
   const out = new Map<CharacterId, string>();
   const ss = size * 2; // 2x supersampling without MSAA renderbuffers (which break readRenderTargetPixels on many GPUs)
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa66, 1.8));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  scene.add(new THREE.HemisphereLight(0xfff8e7, 0x7ca655, 1.85));
+  const sun = new THREE.DirectionalLight(0xfff6dc, 2.25);
   sun.position.set(2, 4, 5);
-  scene.add(sun);
+  const rim = new THREE.DirectionalLight(0xffe8b3, 1.35);
+  rim.position.set(-2.5, 2.5, -4);
+  scene.add(sun, rim);
   const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
   const target = new THREE.WebGLRenderTarget(ss, ss, { samples: 0 });
   target.texture.colorSpace = THREE.SRGBColorSpace;
@@ -34,10 +36,10 @@ export function renderPortraits(
 
   for (const id of ids) {
     const v = new KartView(id);
-    v.root.rotation.y = Math.PI + 0.45;
+    v.root.rotation.y = Math.PI + 0.42;
     scene.add(v.root);
-    cam.position.set(1.2, 1.85, -3.9);
-    cam.lookAt(0, 1.35, 0);
+    cam.position.set(0.62, 1.48, -2.25);
+    cam.lookAt(0, 1.32, 0);
     renderer.setRenderTarget(target);
     renderer.clear();
     renderer.render(scene, cam);
@@ -54,6 +56,7 @@ export function renderPortraits(
     ctx.drawImage(hi, 0, 0, size, size);
     out.set(id, canvas.toDataURL());
     scene.remove(v.root);
+    v.dispose();
   }
   renderer.setRenderTarget(null);
   renderer.setClearColor(prevClear, prevAlpha);

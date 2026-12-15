@@ -285,7 +285,7 @@ const DRAW: Partial<Record<ItemId, (c: Ctx) => void>> = {
 export function drawItemBox(
   canvas: HTMLCanvasElement,
   id: ItemId | null,
-  opts: { trailing?: boolean; flash?: number } = {},
+  opts: { trailing?: boolean; flash?: number; count?: number } = {},
 ): void {
   const c = canvas.getContext('2d')!;
   const W = canvas.width;
@@ -302,6 +302,20 @@ export function drawItemBox(
   if (id) {
     const d = DRAW[id];
     if (d) d(c);
+    if (opts.count && opts.count > 1) {
+      c.fillStyle = '#ff3b3b';
+      c.beginPath();
+      c.arc(76, 76, 13, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 2;
+      c.stroke();
+      c.fillStyle = '#ffffff';
+      c.font = 'bold 14px sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(`${opts.count}`, 76, 77);
+    }
   }
   if (opts.flash && opts.flash > 0) {
     c.fillStyle = `rgba(255,255,255,${Math.min(0.8, opts.flash)})`;

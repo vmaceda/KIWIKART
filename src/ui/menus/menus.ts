@@ -381,6 +381,12 @@ export class Menus {
       cup && cup.race < cup.total
         ? button(`Next Cup Race (${cup.race + 1}/${cup.total})`, () => this.a.nextCupRace(), 'primary')
         : button('Next Track', () => this.a.nextTrack(), 'primary');
+    const nextLock = (Object.entries(UNLOCK_REQS) as [CharacterId, { kiwi: number; races: number }][]).find(
+      ([id]) => !this.save.unlocked.includes(id),
+    );
+    const unlockNote = nextLock
+      ? `Next Unlock (${CHARACTERS[nextLock[0]].name}): ${Math.max(0, nextLock[1].kiwi - this.save.kiwifruitBank)} kiwifruit or ${Math.max(0, nextLock[1].races - this.save.racesRun)} race(s) to go!`
+      : 'All drivers unlocked! Try Garage trims & S-Rank medals.';
     this.screen(
       'results',
       h('h2', {}, title),
@@ -389,6 +395,7 @@ export class Menus {
         { class: 'hint' },
         `${r.track.meta.name} · best lap ${fmt(r.bestLap)} · ${r.kiwifruit} kiwifruit (Bank: ${this.save.kiwifruitBank})${r.combo ? ` · Combo Rank ${r.combo.rank} (x${r.combo.best} max)` : ''}`,
       ),
+      h('p', { class: 'hint small' }, unlockNote),
       h('table', { class: 'standings' }, h('tbody', {}, ...rows)),
       h(
         'p',

@@ -34,6 +34,11 @@ function addOpenWheelBase(k: MeshKit, paint: string, accent: string): void {
   // Steering column & chunky wheel
   k.cyl(0.04, 0.04, 0.48, chrome, [0, 0.64, 0.34], [0.55, 0, 0], 8);
   k.torus(0.18, 0.035, dark, [0, 0.84, 0.42], [-0.95, 0, 0]);
+  // Tubular front & rear suspension wishbones
+  for (const s of [1, -1]) {
+    k.cyl(0.032, 0.032, 0.48, chrome, [0.58 * s, 0.26, 0.78], [0, 0, Math.PI / 2], 6);
+    k.cyl(0.032, 0.032, 0.46, chrome, [0.58 * s, 0.26, -0.78], [0, 0, Math.PI / 2], 6);
+  }
   // Exposed rear chrome engine block
   k.box(0.46, 0.3, 0.36, '#78909c', [0, 0.52, -0.82]);
   k.box(0.36, 0.12, 0.28, chrome, [0, 0.7, -0.82]);
@@ -112,31 +117,108 @@ export function buildSurfBuggy(paint: string): MeshKit {
   return k;
 }
 
-export const AVAILABLE_BODIES: KartBodyId[] = ['farmUte', 'quadBike', 'jetBoat', 'surfBuggy'];
+/** Ride-on Mower: wide cutter deck, tall handlebars, and rear grass-catcher box. */
+export function buildMower(paint: string): MeshKit {
+  const k = new MeshKit();
+  addOpenWheelBase(k, paint, '#ffd54f');
+  // Wide rotary deck skirt under the chassis
+  k.box(1.56, 0.14, 0.82, '#2e7d32', [0, 0.18, 0.18]);
+  k.box(1.42, 0.18, 0.36, paint, [0, 0.32, 1.06]);
+  k.box(0.68, 0.32, 0.62, paint, [0, 0.48, 0.76]);
+  // Front grill slats
+  k.box(0.56, 0.18, 0.06, '#cfd8dc', [0, 0.48, 1.08]);
+  // Rear grass-catcher hopper
+  k.box(0.88, 0.42, 0.48, '#37474f', [0, 0.62, -0.88]);
+  return k;
+}
+
+/** Vintage Tractor: tall radiator grille, brass cap, upright exhaust stack & big mudguards. */
+export function buildTractor(paint: string): MeshKit {
+  const k = new MeshKit();
+  addOpenWheelBase(k, paint, '#ffb300');
+  k.box(0.64, 0.52, 0.82, paint, [0, 0.54, 0.78]);
+  k.box(0.52, 0.38, 0.08, '#cfd8dc', [0, 0.54, 1.2]);
+  k.cyl(0.07, 0.07, 0.1, '#ffd54f', [0, 0.84, 1.04]);
+  // Upright tractor exhaust stack
+  k.cyl(0.055, 0.06, 0.72, '#37474f', [-0.28, 0.96, 0.64]);
+  // Curved rear mudguards
+  for (const s of [1, -1]) k.box(0.32, 0.14, 0.68, paint, [0.76 * s, 0.62, -0.78]);
+  return k;
+}
+
+/** Bach Box: cozy timber-slat coastal bach kart with corrugated roof trim & chilly bin. */
+export function buildBachBox(paint: string): MeshKit {
+  const k = new MeshKit();
+  addOpenWheelBase(k, '#d7ccc8', paint);
+  k.box(1.38, 0.2, 1.9, '#8d6e63', [0, 0.32, 0.08]);
+  k.box(1.18, 0.24, 0.64, paint, [0, 0.5, 0.78]);
+  // Little front window + chilly bin behind seat
+  k.box(0.76, 0.16, 0.06, '#81d4fa', [0, 0.62, 0.48], [-0.35, 0, 0]);
+  k.box(0.72, 0.36, 0.42, '#0288d1', [0, 0.62, -0.84]);
+  k.box(0.76, 0.08, 0.46, '#ffffff', [0, 0.82, -0.84]);
+  return k;
+}
+
+/** Wool-bale Cart: wooden paddock cart carrying a fluffy cream wool bale & twine straps. */
+export function buildWoolBale(_paint: string): MeshKit {
+  const k = new MeshKit();
+  addOpenWheelBase(k, '#8d6e63', '#fff8e7');
+  k.box(1.36, 0.16, 1.85, '#6d4c41', [0, 0.3, 0.05]);
+  // Fluffy wool bale hood & rear bale
+  k.sphere(0.48, '#fff8e7', [0, 0.56, 0.78], [1.15, 0.72, 1.05], 12);
+  k.sphere(0.46, '#fff8e7', [0, 0.68, -0.82], [1.1, 0.78, 0.9], 12);
+  // Twine straps
+  for (const s of [1, -1]) k.box(0.05, 0.34, 0.78, '#d4a373', [0.22 * s, 0.58, 0.78]);
+  return k;
+}
+
+export const AVAILABLE_BODIES: KartBodyId[] = [
+  'farmUte',
+  'quadBike',
+  'jetBoat',
+  'surfBuggy',
+  'mower',
+  'tractor',
+  'bachBox',
+  'woolBale',
+];
 
 export function buildKartBody(id: KartBodyId, paint: string): MeshKit {
   if (id === 'quadBike') return buildQuadBike(paint);
   if (id === 'jetBoat') return buildJetBoat(paint);
   if (id === 'surfBuggy') return buildSurfBuggy(paint);
+  if (id === 'mower') return buildMower(paint);
+  if (id === 'tractor') return buildTractor(paint);
+  if (id === 'bachBox') return buildBachBox(paint);
+  if (id === 'woolBale') return buildWoolBale(paint);
   return buildFarmUte(paint);
+}
+
+function addWheelDetails(k: MeshKit, x: number, radius: number, rim: string): void {
+  k.cyl(radius, radius, 0.34, '#1c1d24', [x, 0, 0], [0, 0, Math.PI / 2], 16);
+  k.cyl(radius * 0.58, radius * 0.58, 0.36, rim, [x, 0, 0], [0, 0, Math.PI / 2], 10);
+  k.cyl(radius * 0.28, radius * 0.28, 0.38, '#546e7a', [x, 0, 0], [0, 0, Math.PI / 2], 8);
+  // 4 radial spokes/lug accents + 6 tread blocks so spin is super readable
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    k.box(0.38, radius * 0.18, radius * 0.36, '#37474f', [x, Math.sin(a) * radius * 0.38, Math.cos(a) * radius * 0.38], [a, 0, 0]);
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    k.box(0.3, 0.04, 0.08, '#2b2d38', [x, Math.sin(a) * radius, Math.cos(a) * radius], [a, 0, 0]);
+  }
 }
 
 /** One single chunky wheel centred at the origin, for independent steering hubs. */
 export function buildWheel(radius: number, rim = '#eceff1'): MeshKit {
   const k = new MeshKit();
-  k.cyl(radius, radius, 0.34, '#1c1d24', [0, 0, 0], [0, 0, Math.PI / 2], 16);
-  k.cyl(radius * 0.58, radius * 0.58, 0.36, rim, [0, 0, 0], [0, 0, Math.PI / 2], 10);
-  k.cyl(radius * 0.28, radius * 0.28, 0.38, '#546e7a', [0, 0, 0], [0, 0, Math.PI / 2], 8);
+  addWheelDetails(k, 0, radius, rim);
   return k;
 }
 
 /** One axle (two chunky wheels) as a single mesh, pivoting at its centre. */
 export function buildAxle(width: number, radius: number, rim = '#eceff1'): MeshKit {
   const k = new MeshKit();
-  for (const s of [1, -1]) {
-    k.cyl(radius, radius, 0.34, '#1c1d24', [width * s, 0, 0], [0, 0, Math.PI / 2], 16);
-    k.cyl(radius * 0.58, radius * 0.58, 0.36, rim, [width * s, 0, 0], [0, 0, Math.PI / 2], 10);
-    k.cyl(radius * 0.28, radius * 0.28, 0.38, '#546e7a', [width * s, 0, 0], [0, 0, Math.PI / 2], 8);
-  }
+  for (const s of [1, -1]) addWheelDetails(k, width * s, radius, rim);
   return k;
 }

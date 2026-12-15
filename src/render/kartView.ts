@@ -24,6 +24,7 @@ export interface KartViewFlags {
   stuntSpin?: number;
   bounty?: boolean;
   headlights?: boolean;
+  trim?: 'standard' | 'gold' | 'neon';
 }
 
 export class KartView {
@@ -32,6 +33,9 @@ export class KartView {
   private driver = new THREE.Group();
   private head = new THREE.Group();
   private extra: THREE.Group | null = null;
+  private extraBaseY = 0;
+  private eyelids: THREE.Mesh[] = [];
+  private trimMesh: THREE.Mesh | null = null;
   private frontSteerL = new THREE.Group();
   private frontSteerR = new THREE.Group();
   private frontL: THREE.Mesh;
@@ -60,19 +64,21 @@ export class KartView {
     const outline = outlineMaterial(0.03);
     const bodyGeo = cached(`${bodyId}:${paint}`, () => buildKartBody(bodyId, paint).build());
     const kartMesh = new THREE.Mesh(bodyGeo, mat);
+    const kartOl = new THREE.Mesh(bodyGeo, outline);
     const wheelGeo = cached('wheelF', () => buildWheel(0.3).build());
+    const wheelOlGeo = wheelGeo;
     this.frontL = new THREE.Mesh(wheelGeo, mat);
     this.frontR = new THREE.Mesh(wheelGeo, mat);
     this.frontSteerL.position.set(-0.78, 0.3, 0.85);
     this.frontSteerR.position.set(0.78, 0.3, 0.85);
-    this.frontSteerL.add(this.frontL);
-    this.frontSteerR.add(this.frontR);
-    this.rear = new THREE.Mesh(
-      cached('axleR', () => buildAxle(0.8, 0.36).build()),
-      mat,
-    );
+    this.frontSteerL.add(this.frontL, new THREE.Mesh(wheelOlGeo, outline));
+    this.frontSteerR.add(this.frontR, new THREE.Mesh(wheelOlGeo, outline));
+    const rearGeo = cached('axleR', () => buildAxle(0.8, 0.36).build());
+    this.rear = new THREE.Mesh(rearGeo, mat);
     this.rear.position.set(0, 0.36, -0.78);
-    this.chassis.add(kartMesh, this.frontSteerL, this.frontSteerR, this.rear);
+    const rearOl = new THREE.Mesh(rearGeo, outline);
+    rearOl.position.copy(this.rear.position);
+    this.chassis.add(kartMesh, kartOl, this.frontSteerL, this.frontSteerR, this.rear, rearOl);
     const s = parts.scale;
     const body = new THREE.Mesh(
       cached(`${character}:body`, () => parts.body.build()),
@@ -87,6 +93,16 @@ export class KartView {
     const headOl = new THREE.Mesh(head.geometry, outline);
     this.head.add(head, headOl);
     this.head.position.set(...parts.headPivot);
+    // Expressive blinking/squinting eyelids
+    const lidGeo = new THREE.BoxGeometry(0.14, 0.08, 0.04);
+    const lidMat = new THREE.MeshBasicMaterial({ color: paint });
+    for (const side of [1, -1]) {
+      const lid = new THREE.Mesh(lidGeo, lidMat);
+      lid.position.set(0.14 * side, 0.09, 0.41);
+      lid.visible = false;
+      this.eyelids.push(lid);
+      this.head.add(lid);
+    }
     this.driver.add(this.head);
     if (parts.extra) {
       this.extra = new THREE.Group();
@@ -94,18 +110,28 @@ export class KartView {
         cached(`${character}:extra`, () => parts.extra!.build()),
         mat,
       );
-      this.extra.add(ex);
+      const exOl = new THREE.Mesh(ex.geometry, outline);
+      this.extra.add(ex, exOl);
       this.extra.position.set(...(parts.extraPivot ?? [0, 0.5, 0]));
+      this.extraBaseY = this.extra.position.y;
       this.motion = parts.extraMotion;
       this.driver.add(this.extra);
     }
     this.driver.scale.setScalar(s * 0.95);
     this.driver.position.set(0, 0.55, -0.12);
     this.chassis.add(this.driver);
-    this.sparkL.position.set(0.8, 0.05, -0.95);
-    this.sparkR.position.set(-0.8, 0.05, -0.95);
-    this.exhaust.position.set(0.55, 1.15, -0.45);
+    this.sparkL.position.set(0.78, 0.05, -0.78);
+    this.sparkR.position.set(-0.78, 0.05, -0.78);
+    this.exhaust.position.set(0.4, 0.85, -1.1);
     this.chassis.add(this.sparkL, this.sparkR, this.exhaust);
+    // Optional Garage trim highlight strip under floor pan
+    this.trimMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.24, 0.05, 2.08),
+      new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.78 }),
+    );
+    this.trimMesh.position.set(0, 0.16, 0.02);
+    this.trimMesh.visible = false;
+    this.chassis.add(this.trimMesh);
     this.root.add(this.chassis);
     this.shadow = new THREE.Mesh(
       new THREE.CircleGeometry(1.15, 14).rotateX(-Math.PI / 2),
@@ -247,6 +273,15 @@ export class KartView {
     const steerAng = k.steer * 0.42;
     this.frontSteerL.rotation.y = steerAng;
     this.frontSteerR.rotation.y = steerAng;
+    const rearOl = this.chassis.children.find((c) => c !== this.rear && c instanceof THREE.Mesh && c.geometry === this.rear.geometry);
+    this.rear.rotation.x = this.wheelSpin;
+    if (rearOl) rearOl.rotation.x = this.wheelSpin;
+    if (this.trimMesh) {
+      const trim = flags.trim ?? 'standard';
+      this.trimMesh.visible = trim !== 'standard';
+      if (trim === 'gold') (this.trimMesh.material as THREE.MeshBasicMaterial).color.setHex(0xffd54f);
+      else if (trim === 'neon') (this.trimMesh.material as THREE.MeshBasicMaterial).color.setHex(0x00e5ff);
+    }
     if (k.boostT > 0) {
       this.slipCone.visible = true;
       const pulse = 1 + Math.sin(this.time * 28) * 0.08;
@@ -282,6 +317,13 @@ export class KartView {
     this.head.rotation.y = lerp(this.head.rotation.y, headYaw, Math.min(1, dt * 9));
     this.head.rotation.x = lerp(this.head.rotation.x, headPitch, Math.min(1, dt * 6));
     if (flags.victory) this.driver.position.y += Math.abs(Math.sin(this.time * 6)) * 0.25;
+    // Blink & expression eyelids
+    const blinking = (this.time % 3.4) < 0.12;
+    const happySquint = k.boostT > 0 || flags.victory;
+    for (const lid of this.eyelids) {
+      lid.visible = blinking || happySquint;
+      lid.scale.y = blinking ? 1.5 : 0.65;
+    }
     if (this.extra) {
       const t = this.time;
       const windAmp = 0.7 + speedNorm * 0.7 + (k.boostT > 0 ? 0.45 : 0);
@@ -294,7 +336,30 @@ export class KartView {
         this.extra.scale.x = 1 + this.extra.rotation.z * 0.6;
       } else if (this.motion === 'wag') {
         this.extra.rotation.z = Math.sin(t * (7 + speedNorm * 8)) * (0.14 * windAmp) + speedNorm * 0.25;
+      } else if (this.motion === 'bounce') {
+        this.extra.position.y = this.extraBaseY + Math.abs(Math.sin(t * (6 + speedNorm * 6))) * 0.065;
       }
+    }
+  }
+
+  dispose(): void {
+    const owned = new Set<THREE.Object3D>([
+      this.shadow,
+      this.slipCone,
+      this.bountyMarker,
+      this.headlightPods,
+      this.headlightBeams,
+      ...this.eyelids,
+      ...(this.trimMesh ? [this.trimMesh] : []),
+    ]);
+    for (const obj of owned) {
+      obj.traverse((c) => {
+        if (c instanceof THREE.Mesh) {
+          c.geometry.dispose();
+          if (Array.isArray(c.material)) c.material.forEach((m) => m.dispose());
+          else c.material.dispose();
+        }
+      });
     }
   }
 }

@@ -25,7 +25,7 @@ export function buildMo(): CharacterParts {
   eyes(head, 0.16, 0.02, 0.38, 0.13);
   cheeks(head, 0.28, -0.11, 0.32, 0.065);
   head.cone(0.08, 0.18, '#ffb300', [0, -0.07, 0.46], [Math.PI / 2 + 0.3, 0, 0], 6);
-  helmetAndGoggles(head, '#5d4037', '#ffb300', '#3e2723');
+  helmetAndGoggles(head, '#5d4037', '#ffb300', '#3e2723', 'beanie');
 
   return {
     body,

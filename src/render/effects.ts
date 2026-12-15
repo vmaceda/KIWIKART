@@ -52,12 +52,13 @@ export class Effects {
           vec2 d = gl_PointCoord - 0.5;
           float r = dot(d, d);
           if (r > 0.25) discard;
-          gl_FragColor = vec4(vCol, 1.0 - r * 3.0);
+          float a = smoothstep(0.25, 0.06, r) * 0.88;
+          gl_FragColor = vec4(vCol, a);
         }`,
       vertexColors: true,
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
     });
     this.points = new THREE.Points(g, m);
     this.points.frustumCulled = false;

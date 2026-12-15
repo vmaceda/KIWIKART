@@ -9,7 +9,7 @@ import { Rng } from '../core/rng';
 import { smoothstep } from '../core/mathx';
 import { TrackSpace } from '../physics/trackSpace';
 import { MeshKit } from '../render/meshKit';
-import { sceneryVC, toonVC } from '../render/toonMaterials';
+import { roadTexturedVC, sceneryVC, terrainTexturedVC, toonVC } from '../render/toonMaterials';
 import type { TrackData } from './types';
 import { buildSpecialTunnel } from './tunnels';
 import { buildFarmScenery } from '../biomes/farm/scenery';
@@ -17,17 +17,20 @@ import { buildFarmScenery } from '../biomes/farm/scenery';
 class Builder {
   pos: number[] = [];
   col: number[] = [];
+  uv: number[] = [];
   quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, color: THREE.Color): void {
     // a-b along the road at the left station, c-d at the right station.
     for (const v of [a, b, c, b, d, c]) {
       this.pos.push(v.x, v.y, v.z);
       this.col.push(color.r, color.g, color.b);
+      this.uv.push(v.x * 0.14, v.z * 0.14);
     }
   }
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.computeVertexNormals();
     return g;
   }
@@ -112,7 +115,7 @@ export function buildTrackMeshes(t: TrackData): TrackMeshes {
         col,
       );
   }
-  const roadMesh = new THREE.Mesh(rb.build(), sceneryVC());
+  const roadMesh = new THREE.Mesh(rb.build(), roadTexturedVC(t.biome));
   roadMesh.receiveShadow = true;
   group.add(roadMesh);
 
@@ -692,7 +695,7 @@ function buildTerrain(t: TrackData, ts: TrackSpace, near: string, far: string) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, sceneryVC());
+  const mesh = new THREE.Mesh(geo, terrainTexturedVC(t.biome));
   const height = (x: number, z: number) => {
     const fx = (x - minX) / cell;
     const fz = (z - minZ) / cell;

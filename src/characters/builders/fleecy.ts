@@ -25,7 +25,7 @@ export function buildFleecy(): CharacterParts {
   eyes(head, 0.16, 0.02, 0.37, 0.13);
   cheeks(head, 0.26, -0.11, 0.34, 0.075);
   head.sphere(0.06, '#f48fb1', [0, -0.09, 0.44], [1.2, 0.8, 0.8], 8);
-  helmetAndGoggles(head, '#00acc1', '#ff7043', '#ff7043');
+  helmetAndGoggles(head, '#00acc1', '#ff7043', '#ff7043', 'beanie');
 
   return { body, head, headPivot: [0, 1.04, 0.08], scale: 1.04 };
 }

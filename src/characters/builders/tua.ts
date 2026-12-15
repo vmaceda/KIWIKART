@@ -17,7 +17,7 @@ export function buildTua(): CharacterParts {
   eyes(head, 0.19, 0.02, 0.34, 0.11, '#5d4037');
   cheeks(head, 0.28, -0.1, 0.33, 0.07);
   head.torus(0.2, 0.02, '#2a2238', [0, -0.08, 0.37], [0, 0, Math.PI + 0.35], Math.PI * 0.75);
-  helmetAndGoggles(head, '#2e7d32', '#ffd54f', '#1b5e20');
+  helmetAndGoggles(head, '#2e7d32', '#ffd54f', '#1b5e20', 'visor');
   // Spiky pale-gold crest poking right through the helmet!
   for (let i = 0; i < 5; i++)
     head.cone(0.055, 0.22, pale, [0, 0.54 - i * 0.02, 0.1 - i * 0.12], [-0.25, 0, 0], 5);

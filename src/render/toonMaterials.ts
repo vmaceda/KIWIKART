@@ -130,6 +130,58 @@ export function sceneryVC(): THREE.MeshToonMaterial {
   return m;
 }
 
+const texCache = new Map<string, THREE.Texture>();
+export function loadTileTexture(url: string, repeatX = 1, repeatY = 1): THREE.Texture | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${url}:${repeatX}:${repeatY}`;
+  let tex = texCache.get(key);
+  if (!tex) {
+    tex = new THREE.TextureLoader().load(url);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    texCache.set(key, tex);
+  }
+  return tex;
+}
+
+export function roadTexturedVC(biome: string): THREE.MeshToonMaterial {
+  const texName =
+    biome === 'beach'
+      ? 'boardwalk_wood.png'
+      : biome === 'alpine'
+        ? 'snow_packed.png'
+        : biome === 'volcanic'
+          ? 'volcanic_basalt.png'
+          : 'road_chipseal.png';
+  const key = `roadVC:${texName}`;
+  let m = cache.get(key) as THREE.MeshToonMaterial | undefined;
+  if (!m) {
+    const map = loadTileTexture(`textures/${texName}`, 1, 1);
+    m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: softSceneryRamp(), ...(map ? { map } : {}) });
+    cache.set(key, m);
+  }
+  return m;
+}
+
+export function terrainTexturedVC(biome: string): THREE.MeshToonMaterial {
+  const texName =
+    biome === 'alpine'
+      ? 'snow_packed.png'
+      : biome === 'volcanic'
+        ? 'volcanic_basalt.png'
+        : 'terrain_grass.png';
+  const key = `terrainVC:${texName}`;
+  let m = cache.get(key) as THREE.MeshToonMaterial | undefined;
+  if (!m) {
+    const map = loadTileTexture(`textures/${texName}`, 48, 48);
+    m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: softSceneryRamp(), ...(map ? { map } : {}) });
+    cache.set(key, m);
+  }
+  return m;
+}
+
 export function allCachedMaterials(): THREE.Material[] {
   return [...cache.values()];
 }

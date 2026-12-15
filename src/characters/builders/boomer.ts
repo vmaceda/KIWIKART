@@ -20,6 +20,6 @@ export function buildBoomer(): CharacterParts {
   head.cone(0.09, 0.22, '#9e9e9e', [0, -0.13, 0.48], [Math.PI / 2 + 0.5, 0, 0]);
   eyes(head, 0.16, 0.02, 0.4, 0.11, '#3e2723');
   cheeks(head, 0.28, -0.11, 0.35, 0.075);
-  helmetAndGoggles(head, '#6a1b9a', '#ffd54f', '#4a148c');
+  helmetAndGoggles(head, '#6a1b9a', '#ffd54f', '#4a148c', 'beanie');
   return { body, head, headPivot: [0, 1.15, 0.05], scale: 1.12 };
 }

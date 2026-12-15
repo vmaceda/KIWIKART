@@ -47,6 +47,7 @@ export interface RaceSetup {
   ghost?: number[];
   autopilot?: boolean;
   skipIntro?: boolean;
+  isDaily?: boolean;
 }
 
 export interface RaceResult {
@@ -90,6 +91,7 @@ export class RaceSession {
   private root = new THREE.Group();
   private introLeft = 0;
   private finishedT = -1;
+  private lastPlayerPlace = 8;
   paused = false;
   onFinish: ((r: RaceResult) => void) | null = null;
   private extras: RaceExtras | null = null;
@@ -124,7 +126,7 @@ export class RaceSession {
     const tod = new Rng(t.seedCode).pick(['day', 'day', 'sunset', 'night'] as const);
     this.tod = tod;
     this.tunnels = t.features.filter((f) => f.type === 'tunnel').map((f) => ({ s: f.s, len: f.len }));
-    gfx.setPalette(BIOMES[t.biome].palette, tod);
+    gfx.setPalette(BIOMES[t.biome].palette, tod, t.biome);
     if (tod !== 'day') this.ctx.hud.say(tod === 'sunset' ? 'Golden Sunset' : 'Starry Night', 2.2);
     this.meshes = buildTrackMeshes(t);
     this.root.add(this.meshes.group);
@@ -292,6 +294,10 @@ export class RaceSession {
         this.bountyIndex = -1;
       }
       this.combo.step(dt, pl.st.drift.active || !pl.st.grounded);
+      if (this.sim.time > 3 && pl.place < this.lastPlayerPlace) {
+        this.triggerCombo('OVERTAKE!', 120);
+      }
+      this.lastPlayerPlace = pl.place;
       if (this.combo.fever && pl.st.speed > 5) {
         pl.st.speed = Math.min(pl.stats.topSpeed * 1.12, pl.st.speed + 6 * dt);
       }
@@ -357,6 +363,7 @@ export class RaceSession {
         if (e.kart === pi) {
           audio.turbo(e.tier);
           haptics.boost();
+          this.camera.impulse(0.08 * e.tier, 0.18);
           this.triggerCombo('DRIFT BOOST!', 150 * e.tier);
           if (e.tier >= 3) hud.say(CALLOUTS[Math.floor(uiRandom() * CALLOUTS.length)]);
         }
@@ -368,7 +375,12 @@ export class RaceSession {
           );
         break;
       case 'tierUp':
-        if (e.kart === pi) audio.tier(e.tier);
+        if (e.kart === pi) {
+          audio.tier(e.tier);
+          const kv = view(e.kart);
+          this.effects.sparks(kv.sparkL.getWorldPosition(new THREE.Vector3()), e.tier);
+          this.effects.sparks(kv.sparkR.getWorldPosition(new THREE.Vector3()), e.tier);
+        }
         break;
       case 'driftStart':
         if (e.kart === pi) audio.hop();
@@ -377,12 +389,14 @@ export class RaceSession {
         if (e.kart === pi) {
           audio.thud(e.strength);
           haptics.wall(e.strength);
+          this.camera.impulse(e.strength * 0.22, 0.22);
         }
         break;
       case 'bump':
         if (e.a === pi || e.b === pi) {
           audio.bump(e.strength);
           haptics.bump(e.strength);
+          this.camera.impulse(e.strength * 0.16, 0.18);
         }
         break;
       case 'land':
@@ -402,6 +416,9 @@ export class RaceSession {
         if (e.kart === pi) {
           this.combo.breakCombo();
           haptics.spin();
+          this.camera.impulse(0.32, 0.32);
+        } else if (e.by === pi) {
+          this.triggerCombo('DIRECT HIT!', 180);
         }
         break;
       case 'rocket':
@@ -477,6 +494,7 @@ export class RaceSession {
           stuntSpin: k.isPlayer && this.stuntT > 0 ? this.stuntT / 0.45 : 0,
           bounty: k.index === this.bountyIndex,
           headlights: this.tod !== 'day' || inTunnel,
+          trim: k.isPlayer ? this.ctx.settings.trim : 'standard',
         },
         sim.track.t.bank[k.st.proj.i],
         groundY,
